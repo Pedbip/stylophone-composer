@@ -6,6 +6,95 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 [Instrument controls and limits](skills/stylophone-composer/references/controls.md) covers the S-1, StyloPoly, synth controls and the OM-84 panel.
 
+## Install
+
+[Codex marketplace](#codex-marketplace) · [Claude Code marketplace](#claude-code-marketplace) · [Skill only](#skill-only) · [First render](#first-render) · [Manual setup](#manual-setup)
+
+Choose **one** installation method. The GitHub repository hosts the `pedbip-stylophone` marketplace. Add it directly to your client. You can use the bundled instruments with Python 3.10+ and Git, without buying a sample library. [Bright Pink](#bright-pink) and [Omnichord](skills/stylophone-composer/references/duets.md) have separate setup steps.
+
+### Codex marketplace
+
+Run these commands in a terminal with the [Codex CLI](https://developers.openai.com/codex/plugins/build) installed.
+
+```sh
+codex plugin marketplace add Pedbip/stylophone-composer --ref main
+codex plugin add stylophone-composer@pedbip-stylophone
+codex plugin list --marketplace pedbip-stylophone
+```
+
+**Desktop option.** After the first command, you can finish in the desktop app instead. Restart it, open the Plugins Directory, select **Pedbip Stylophone** as the source and install **Stylophone Composer**.
+
+In the terminal, look for `installed, enabled`. Start a new Codex session, type `$` and select `stylophone-composer`. If your CLI doesn't recognize `codex plugin`, use the [skill installer](#skill-only).
+
+### Claude Code marketplace
+
+Inside [Claude Code](https://code.claude.com/docs/en/discover-plugins), run these commands one at a time.
+
+```text
+/plugin marketplace add Pedbip/stylophone-composer
+/plugin install stylophone-composer@pedbip-stylophone
+/reload-plugins
+```
+
+Open `/plugin` to check that Stylophone Composer is enabled. Invoke it with `/stylophone-composer:stylophone-composer`. From a terminal, recent Claude Code versions also support `claude plugin install stylophone-composer --marketplace Pedbip/stylophone-composer`.
+
+### Skill only
+
+In Codex, ask the built-in installer to fetch the skill folder.
+
+```text
+$skill-installer install https://github.com/Pedbip/stylophone-composer/tree/main/skills/stylophone-composer
+```
+
+Alternatively, with Node.js and the [Skills CLI](https://github.com/vercel-labs/skills), run the following in your project. Replace `codex` with `claude-code` for Claude Code. Add `-g` for a user-wide install.
+
+```sh
+npx skills add Pedbip/stylophone-composer --skill stylophone-composer -a codex
+```
+
+Start a new session. A standalone Claude Code skill uses `/stylophone-composer`.
+
+### First render
+
+After a marketplace or skill-only install, send this prompt to your agent. The plugin bundles the scripts and instruments. The first render also needs a Python environment.
+
+> Use Stylophone Composer. Create or reuse .venv-stylophone in this project. Install the skill's scripts/requirements.txt there, then run its scripts/stylo.py with --score pointing to its assets/contact-check.json and --out output/check --mp3 --stems. Give me the MP3.
+
+Open `output/check.mp3`. You should hear the stylus, then the synth, then both together. The installed skill resolves its own files. The `python compose.py` examples below use a repository checkout.
+
+### Manual setup
+
+Use this route for the repository examples, development or terminal-only rendering. On Windows you can substitute `py` for `python`. On macOS and Linux try `python3`.
+
+```sh
+git clone https://github.com/Pedbip/stylophone-composer.git
+cd stylophone-composer
+python setup.py --agent both --test
+```
+
+Open `output/test/registers.mp3` and start a new agent session in the checkout. Setup creates `.venv-stylophone`, installs the dependencies and registers the skill in this project. Replace `both` with `codex` or `claude` for one client. Add `--user` to register across projects. Existing modified copies are preserved.
+
+For the renderer alone, run `python setup.py --test` instead. Rendering works offline on the CPU after setup. No GPU or API key is required for the audio engine.
+
+<details>
+<summary>Update or uninstall a marketplace installation</summary>
+
+**Codex** — refresh the marketplace and install the current version. To uninstall, run `codex plugin remove stylophone-composer@pedbip-stylophone`.
+
+```sh
+codex plugin marketplace upgrade pedbip-stylophone
+codex plugin add stylophone-composer@pedbip-stylophone
+```
+
+**Claude Code** — run these in a terminal, then restart Claude Code. To uninstall, run `claude plugin uninstall stylophone-composer@pedbip-stylophone`.
+
+```sh
+claude plugin marketplace update pedbip-stylophone
+claude plugin update stylophone-composer@pedbip-stylophone
+```
+
+</details>
+
 ## Bright Pink
 
 [Editable arrangement](skills/stylophone-composer/assets/bright-pink.json) · [Set up the local default](skills/stylophone-composer/references/samples.md#bright-pink)
@@ -65,25 +154,11 @@ Open the downloaded HTML file in a browser. The guide includes all five recordin
 
 [Compare the three registers and vibrato](https://raw.githubusercontent.com/Pedbip/stylophone-composer/main/previews/registers.mp3) in a second, 10.5-second recording. The same gesture starts every 2.5 seconds.
 
-## Install
-
-Use Python 3.10+ and Git. On Windows, substitute `py` for `python` if needed. On macOS or Linux, try `python3`.
-
-```sh
-git clone https://github.com/Pedbip/stylophone-composer.git
-cd stylophone-composer
-python setup.py --agent both --test
-```
-
-The installer creates `.venv-stylophone`, installs dependencies, runs the audio checks and registers the skill in this project for Codex and Claude Code. Open a new session here. For one client, replace `both` with `codex` or `claude`. Add `--user` to register the skill across projects. Existing skill folders with different contents are preserved.
-
-For rendering alone, run `python setup.py`. The synthesizer runs offline on the CPU after installation. No instrument, sample pack, GPU or API key is required for rendering. Your agent may have its own service requirements.
-
 ## Make a track
 
 Try this in your agent.
 
-> Use $stylophone-composer to write 20 seconds in 3/4 time. Let the Stylophone slide down to a long note with vibrato. Add a soft synth bass, then a wide pad in the second half. Export MP3, WAV, MIDI, stems, tabs and JSON.
+> Use Stylophone Composer to write 20 seconds in 3/4 time. Let the Stylophone slide down to a long note with vibrato. Add a soft synth bass, then a wide pad in the second half. Export MP3, WAV, MIDI, stems, tabs and JSON.
 
 For a revision, try “Keep the melody and timing. Give the pad a slower attack, drop the bass for the last two bars and save a new version.” The notes, gestures and synth settings live in JSON.
 

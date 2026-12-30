@@ -1,0 +1,16 @@
+{
+  "name": "pedbip-stylophone",
+  "owner": {
+    "name": "Pedbip"
+  },
+  "plugins": [
+    {
+      "name": "stylophone-composer",
+      "source": "./",
+      "description": "Compose original Stylophone and synth music with optional Omnichord parts. Render WAV, MP3, MIDI, tabs and separate tracks locally."
+    }
+  ],
+  "metadata": {
+    "description": "Local music composition tools for Stylophone and synthesizers."
+  }
+}
