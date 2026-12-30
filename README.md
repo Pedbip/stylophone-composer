@@ -8,7 +8,7 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 [Play Contact Check](previews/contact-check.mp3) · [Score](skills/stylophone-composer/assets/contact-check.json) · [Recorded notes and credits](skills/stylophone-composer/references/samples.md)
 
-Hear the Stylophone first, a Korg Volca Keys at 2.2 seconds and both together at 4.4 seconds. The skill includes 20 individually tuned Stylophone contacts and six synth recordings from Korg, Arturia and Moog. Set `tone` to `sampled` for the recorded stylus or `sampled-pink` for the extra bite of the speaker model. Select a synth recording with `"sample":"volca-bass"`. You can also load your own synth notes.
+Hear the Stylophone first, a Korg Volca Keys at 2.2 seconds and both together at 4.4 seconds. The skill includes 20 individually tuned Stylophone contacts and six synth recordings from Korg, Arturia and Moog. Set `tone` to `sampled` for the recorded stylus or `sampled-pink` for the extra bite of the speaker model. Select a synth recording with `"sample":"volca-bass"`. You can also load your own Stylophone and synth notes with `--samples`.
 
 ## Afterglow · Play with Omnichord Composer
 

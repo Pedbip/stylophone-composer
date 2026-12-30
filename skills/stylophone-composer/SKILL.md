@@ -5,7 +5,7 @@ description: Compose and render original Stylophone, synth and Omnichord music i
 
 # Stylophone Composer
 
-Write an editable score for the scene. For recorded instruments start with [Contact Check](assets/contact-check.json) and read [Recorded notes](references/samples.md). Prefer `sampled` for a dry Stylophone, `sampled-pink` for bright taps with speaker color and `sample: volca-bass` on `cross` for a hardware bass. When matching a supplied recording, use an existing authorized reference bank if available, for example `--samples ../Samples/reference` from the repository root. Omit the explicit synth sample on that track. Keep private recordings local.
+Write an editable score for the scene. For recorded instruments start with [Contact Check](assets/contact-check.json) and read [Recorded notes](references/samples.md). Prefer `sampled` for a dry Stylophone, `sampled-pink` for bright taps with speaker color and `sample: volca-bass` on `cross` for a hardware bass. When matching a supplied recording, use an existing authorized reference bank if available, for example `--samples ../Samples/reference` from the repository root. For local stylus recordings select `tone: bank` and the matching register. For local synth recordings omit the explicit synth sample on that track. Check the bank manifest first. Match pitch separately from brightness and compare at equal loudness. Keep private recordings local.
 
 For solo and shared sections with Omnichord Composer, read [Playing together](references/duets.md) and start with [Afterglow](assets/afterglow.json). Set `players` per bar. Use `chordFrom` for shared harmony and `follow` for synth accents. Keep a single shared tempo, tuning and end time. Export the expanded duet for editing in either skill.
 

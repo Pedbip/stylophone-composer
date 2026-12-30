@@ -223,9 +223,10 @@ def part(track, meter, n):
             "vintage",
             "sampled",
             "sampled-pink",
+            "bank",
         ):
             raise ValueError(
-                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink or vintage"
+                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink, bank or vintage"
             )
         controls["tone"] = tone
         base = bottom(voice, tone)

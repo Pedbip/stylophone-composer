@@ -36,7 +36,7 @@ Use any of these `sample` values with a synth voice. The voice supplies its defa
 
 These six individual C notes come from Kenneth Reitz's [Infinite State sample pack](https://github.com/kennethreitz/infinite-state-sample-pack/tree/master/OP-1). The [author's usage statement](https://github.com/kennethreitz/kennethreitz.org/blob/main/data/software/infinite-state-sample-pack.md) permits unrestricted use. The pack prepares recordings of other hardware for the OP-1 sampler. It does not establish which OP-1 field engine or preset was used in a performance. We converted the AIFF notes to mono FLAC, measured harmonic spacing near the expected root and normalized levels. MIDI stores the performance, so use WAV to retain these timbres.
 
-## Private synth banks
+## Private Stylophone and synth banks
 
 Use `--samples PATH` to load a folder containing `bank.json` and matching mono 48 kHz FLAC files, 0.05–10 seconds each. For example, `cross-45.flac` and `cross-57.flac` could have this manifest.
 
@@ -47,4 +47,6 @@ Use `--samples PATH` to load a folder containing `bank.json` and matching mono 4
 }
 ```
 
-Name files with the voice and MIDI root. Enter the measured fundamental in Hz. Use at least eight cycles for a looping note and choose a stable sustain. The closest root wins, with ties going to the lower pitch. An explicit `sample` takes precedence. Unmapped voices retain their oscillators. Supply the same folder on each render with Stylophone Composer, including duet renders. Exported JSON contains no private paths, sample data or reference audio. Retain the WAV stems for exact playback outside this setup.
+Name files with the voice and MIDI root. Enter the measured fundamental in Hz. Use at least eight cycles for a looping note and choose a stable sustain. For a stylus, choose `"tone":"bank"` and name each file for its register and sounding MIDI pitch, such as `lead-75.flac` or `classic-60.flac`. The matching manifest key omits the extension. Assign at least one recording to every register used in bank mode. The player keeps numbered contacts, slides, trim and vibrato, without coloring the sample with the speaker model a second time. Use a dry recording if possible. A slide skips the onset of each new contact. Set vibrato to zero for a recording that already contains it. Other stylus tones ignore local samples.
+
+The closest root within the same voice wins, with ties going to the lower pitch. An explicit `sample` takes precedence. Unmapped synth voices retain their oscillators. A missing stylus bank raises an error to avoid silently changing the tone. Supply the same folder on each render with Stylophone Composer, including duet renders. Exported JSON contains no private paths, sample data or reference audio. Retain the WAV stems for exact playback outside this setup.

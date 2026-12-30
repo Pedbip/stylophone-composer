@@ -184,8 +184,8 @@ def synth_note(song, part, stroke, rng, count):
 
 def take(song, part, rng, length, bank=None):
     group = (bank or {}).get(part.voice)
-    sampled = bool(group) or "sample" in part.controls
-    recorded = part.controls.get("tone") in ("sampled", "sampled-pink")
+    sampled = part.voice in PATCHES and (bool(group) or "sample" in part.controls)
+    recorded = part.controls.get("tone") in ("sampled", "sampled-pink", "bank")
     mono = np.zeros(length)
     for stroke in part.strokes:
         a = round(stroke.start * song.beat * SR)
@@ -194,7 +194,7 @@ def take(song, part, rng, length, bank=None):
         if sampled:
             mono[a:b] += sampler.synth(song, part, stroke, b - a, group)
         elif recorded:
-            mono[a:b] += sampler.stylus(song, part, stroke, b - a, rng)
+            mono[a:b] += sampler.stylus(song, part, stroke, b - a, rng, group)
         elif part.voice in PATCHES:
             mono[a:b] += synth_note(song, part, stroke, rng, b - a)
         else:

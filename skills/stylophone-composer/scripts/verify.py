@@ -176,6 +176,49 @@ def verify_recordings():
         )
         x, _ = mix(song, bank=samples.load(path))
         check(abs(np.fft.rfft(x[2400:50400, 0])).argmax() == 220, "Local synth bank")
+        local = {
+            "lead-69": {"midi": 69, "hz": 440, "loop": True},
+            "lead-76": {"midi": 76, "hz": 660, "loop": True},
+        }
+        (path / "bank.json").write_text(json.dumps(local))
+        for key, row in local.items():
+            sf.write(
+                path / (key + ".flac"),
+                np.sin(2 * np.pi * row["hz"] * np.arange(SR // 5) / SR),
+                SR,
+            )
+        bank = samples.load(path)
+        check(samples.nearest(bank["lead"], 74)[1] == 660, "Nearest recorded contact")
+        stylus = {
+            "voice": "lead",
+            "bpm": 60,
+            "drift": 0,
+            "tone": "bank",
+            "bars": [
+                [
+                    [0, "C5", 1.1],
+                    [1.4, {"from": 4, "to": 7, "over": 0.15}, 0.6, 0.7, 15],
+                ]
+            ],
+        }
+        song = compile_score(stylus)
+        x, _ = mix(song, bank=bank)
+        check(
+            abs(np.fft.rfft(x[2400:50400])).argmax() == 523
+            and np.std(x[72000:90000]) > 0.01,
+            "Bank pitch and slide",
+        )
+        try:
+            mix(song)
+        except ValueError as exc:
+            check("--samples" in str(exc), "Useful missing bank error")
+        else:
+            raise AssertionError("Missing private bank accepted")
+        default = compile_score(dict(stylus, tone="sampled"))
+        check(
+            np.array_equal(mix(default, bank=bank)[0], mix(default)[0]),
+            "Explicit tone unchanged",
+        )
 
 
 def verify_duet():

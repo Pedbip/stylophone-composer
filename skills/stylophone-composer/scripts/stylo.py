@@ -159,7 +159,9 @@ def main():
     parser.add_argument(
         "--stems", action="store_true", help="Also export each take with mix processing"
     )
-    parser.add_argument("--samples", type=Path, help="Local synth bank with bank.json")
+    parser.add_argument(
+        "--samples", type=Path, help="Local stylus and synth bank with bank.json"
+    )
     parser.add_argument(
         "--omnichord-dir",
         type=Path,

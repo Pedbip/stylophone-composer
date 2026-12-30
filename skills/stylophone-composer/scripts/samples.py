@@ -9,7 +9,7 @@ import numpy as np
 import soundfile as sf
 from harmony import frequency
 from scipy import signal
-from score import PATCHES, SR, bottom
+from score import LOW, PATCHES, SR, bottom
 
 BANK = Path(__file__).resolve().parents[1] / "assets/bank"
 
@@ -20,9 +20,9 @@ def load(folder):
         raise ValueError("Expected a nonempty bank.json")
     groups = {}
     for key, row in rows.items():
-        if (
-            not re.fullmatch(r"[a-z]+-[0-9]{1,3}", key)
-            or key.split("-")[0] not in PATCHES
+        if not re.fullmatch(r"[a-z]+-[0-9]{1,3}", key) or key.split("-")[0] not in (
+            *PATCHES,
+            *LOW,
         ):
             raise ValueError("Local samples use voice-midi keys, e.g. cross-44")
         midi = int(key.split("-")[1])
@@ -72,14 +72,14 @@ def play(sample, position, ratio):
     return np.interp(position, np.arange(len(x)), x, right=0)
 
 
+def nearest(group, midi):
+    return group[min(group, key=lambda m: (abs(m - midi), m))]
+
+
 def synth(song, part, stroke, count, group):
     ctl = part.controls
     n = stroke.points[0][1]
-    sample = (
-        bundled(ctl["sample"])
-        if "sample" in ctl
-        else group[min(group, key=lambda m: (abs(m - n), m))]
-    )
+    sample = bundled(ctl["sample"]) if "sample" in ctl else nearest(group, n)
     ratio = frequency(n, song.a4) / sample[1]
     t = np.arange(count) / SR
     age = (stroke.end - stroke.start) * song.beat
@@ -93,7 +93,7 @@ def synth(song, part, stroke, count, group):
     )
 
 
-def stylus(song, part, stroke, count, rng):
+def stylus(song, part, stroke, count, rng, group=None):
     t = np.arange(count) / SR
     clock = t + stroke.start * song.beat
     cents = part.controls["trim"] + song.drift * (
@@ -113,11 +113,19 @@ def stylus(song, part, stroke, count, rng):
             if i + 1 < len(stroke.points)
             else count
         )
-        sample = bundled(f"contact-{midi - bottom(part.voice, 'sampled') + 1:02}")
+        if part.controls["tone"] == "bank":
+            if not group:
+                raise ValueError(
+                    f"Provide --samples with recordings for {part.voice} to use tone bank"
+                )
+            sample = nearest(group, midi)
+        else:
+            sample = bundled(f"contact-{midi - bottom(part.voice, 'sampled') + 1:02}")
         ratio = frequency(midi, song.a4) / sample[1]
         pos = (np.cumsum(speed[begin:stop]) - speed[begin]) * ratio
         # During a slide, move directly into the sustained tone of the new key.
-        x = play(sample, pos + (round(0.07 * SR) if i else 0), ratio)
+        skip = min(round(0.07 * SR), len(sample[0]) // 4) if i else 0
+        x = play(sample, pos + skip, ratio)
         fade = min(64, len(x) // 2)
         if fade:
             w = np.sin(np.linspace(0, np.pi / 2, fade)) ** 2
