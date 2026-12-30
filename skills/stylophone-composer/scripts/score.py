@@ -176,10 +176,23 @@ def part(track, meter, n):
         fields(
             track,
             common
-            + "cutoff attack release detune"
+            + "cutoff attack release detune sample"
             + (" step gate" if voice == "arp" else "")
             + (" ratio mod decay sustain" if voice == "cross" else ""),
         )
+        if "sample" in track:
+            if track["sample"] not in (
+                "brute-bass",
+                "brute-blip",
+                "volca-bass",
+                "volca-ring",
+                "mono-bass",
+                "moog-blip",
+            ):
+                raise ValueError(
+                    "Choose a synth recording listed in references/samples.md"
+                )
+            controls["sample"] = track["sample"]
         _, cutoff, attack, release, detune = PATCHES[voice]
         for param, default, lo, hi in [
             ("cutoff", cutoff, 60, 16000),
@@ -203,8 +216,17 @@ def part(track, meter, n):
         fields(track, common + "vibrato tone trim")
         controls["trim"] = number(track.get("trim", 0), "trim", -100, 100)
         tone = track.get("tone", "standard")
-        if tone not in ("standard", "pocket", "pink", "vintage"):
-            raise ValueError("Stylus tone must be standard, pocket, pink or vintage")
+        if tone not in (
+            "standard",
+            "pocket",
+            "pink",
+            "vintage",
+            "sampled",
+            "sampled-pink",
+        ):
+            raise ValueError(
+                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink or vintage"
+            )
         controls["tone"] = tone
         base = bottom(voice, tone)
     controls["send"] = number(
@@ -291,7 +313,7 @@ def part(track, meter, n):
 def compile_score(data):
     fields(
         data,
-        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan vibrato tone trim bars send cutoff attack release detune step gate ratio mod decay sustain",
+        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan vibrato tone trim bars send cutoff attack release detune step gate ratio mod decay sustain sample",
     )
     meter = data.get("meter", 4)
     if type(meter) is not int or not 1 <= meter <= 12:
@@ -311,6 +333,7 @@ def compile_score(data):
             "gain",
             "pan",
             "vibrato",
+            "sample",
             "tone",
             "trim",
             "bars",

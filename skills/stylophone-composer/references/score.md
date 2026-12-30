@@ -1,5 +1,7 @@
 # Writing Stylophone + synth scores
 
+See [Recorded notes](samples.md) for sampled tones, synth recordings and local banks. See [Playing together](duets.md) for Omnichord, alternating solo bars and joint exports.
+
 See [Models, note maps and harmony](models.md) for the Pink and vintage instruments, cross modulation, chord symbols, inversions and the step grid.
 
 A seven-second cue with a white-row slide, a pad chord and a bass answer follows. Count quarter notes from zero in each bar. Use `[]` for a rest bar.

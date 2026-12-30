@@ -1,11 +1,15 @@
 ---
 name: stylophone-composer
-description: Compose and render original Stylophone and synth arrangements in local Python. Use for Stylophone S-1 leads, numbered tabs, stylus slides, vibrato, OP-1 field inspired step sequences, chord voicings, vintage tuning and arpeggios alongside Stylophone, or revisions and exports of these JSON scores to WAV, MP3, stems and MIDI.
+description: Compose and render original Stylophone, synth and Omnichord music in local Python. Use for sampled Stylophone S-1 style leads, step sequences, single-note synth banks, tabs, slides, vibrato, chord voicings, solo sections, duets with Omnichord Composer and editable JSON, WAV, MP3, stem or MIDI exports.
 ---
 
 # Stylophone Composer
 
-Write an editable score for the scene. Start with a two-instrument performance like [Pocket Relay](assets/pocket-relay.json). Write a steady low sequence for `voice: cross` with eight steps per bar. Set `echo` to zero. Let `voice: lead` with `tone: pink` answer with short, irregular stylus taps, occasional slides and rests. Try 108 BPM. Avoid a sub layer when aiming for a small speaker sound.
+Write an editable score for the scene. For recorded instruments start with [Contact Check](assets/contact-check.json) and read [Recorded notes](references/samples.md). Prefer `sampled` for a dry Stylophone, `sampled-pink` for bright taps with speaker color and `sample: volca-bass` on `cross` for a hardware bass. When matching a supplied recording, use an existing authorized reference bank if available, for example `--samples ../Samples/reference` from the repository root. Omit the explicit synth sample on that track. Keep private recordings local.
+
+For solo and shared sections with Omnichord Composer, read [Playing together](references/duets.md) and start with [Afterglow](assets/afterglow.json). Set `players` per bar. Use `chordFrom` for shared harmony and `follow` for synth accents. Keep a single shared tempo, tuning and end time. Export the expanded duet for editing in either skill.
+
+For oscillator synthesis start with a two-instrument performance like [Pocket Relay](assets/pocket-relay.json). Write a steady low sequence for `voice: cross` with eight steps per bar. Set `echo` to zero. Let `voice: lead` with `tone: pink` answer with short, irregular stylus taps, occasional slides and rests. Try 108 BPM. Avoid a sub layer when aiming for a small speaker sound.
 
 For named chords, MIDI pitches, keyboard positions, step grids and historical circuit tuning, read [Models and harmony](references/models.md). A stylus plays chord tones sequentially. Synths can voice them together. For the opposite arrangement with a steady stylus and percussive synth responses, use [Tin and Taps](assets/tin-and-taps.json). For a solo, keep a single stylus track. Use the [score guide](references/score.md) for timing, patches and gestures and [Pocket Orbit](assets/pocket-orbit.json) for a fuller layered arrangement. Write new phrases for new music. Keep the original JSON when revising.
 
@@ -20,4 +24,4 @@ python "<skill>/scripts/stylo.py" --tables --out output
 python "<skill>/scripts/verify.py" output/test
 ```
 
-Check timing, peaks, the busiest phrase and final decay. Listen when possible. Deliver the requested files, usually MP3 for listening, WAV for editing, plus the score, MIDI, numbered tabs and separate tracks for remixing. Explain any assumptions about scene length or arrangement. The sound is synthesized. MIDI carries editable notes with approximate programs.
+Check timing, peaks, the busiest phrase and final decay. Listen when possible. Deliver the requested files, usually MP3 for listening, WAV for editing, plus the score, MIDI, numbered tabs and separate tracks for remixing. Explain any assumptions about scene length or arrangement. Identify the recorded tones or synthesized patches used. MIDI carries editable notes with approximate programs.

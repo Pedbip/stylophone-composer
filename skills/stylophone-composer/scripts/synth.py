@@ -1,9 +1,10 @@
-"""Offline stylus synthesis. No samples, device access or network calls."""
+"""Offline stylus synthesis. Oscillators and optional local recordings."""
 
 import math
 
 import numpy as np
 import pyloudnorm as pyln
+import samples as sampler
 from circuit import charge, rc, speaker
 from harmony import frequency
 from scipy import signal
@@ -181,17 +182,28 @@ def synth_note(song, part, stroke, rng, count):
     return raw * env * stroke.level
 
 
-def take(song, part, rng, length):
+def take(song, part, rng, length, bank=None):
+    group = (bank or {}).get(part.voice)
+    sampled = bool(group) or "sample" in part.controls
+    recorded = part.controls.get("tone") in ("sampled", "sampled-pink")
     mono = np.zeros(length)
     for stroke in part.strokes:
         a = round(stroke.start * song.beat * SR)
         tail = part.controls.get("release", 0.075)
         b = min(length, round((stroke.end * song.beat + tail) * SR))
-        if part.voice in PATCHES:
+        if sampled:
+            mono[a:b] += sampler.synth(song, part, stroke, b - a, group)
+        elif recorded:
+            mono[a:b] += sampler.stylus(song, part, stroke, b - a, rng)
+        elif part.voice in PATCHES:
             mono[a:b] += synth_note(song, part, stroke, rng, b - a)
         else:
             mono[a:b] += oscillator(stroke, song, rng, b - a, part)
-    if part.voice in PATCHES:
+    if part.controls.get("tone") == "sampled-pink":
+        mono = np.tanh(1.2 * speaker(mono, SR, "pink")) / 1.2
+    elif sampled or recorded:
+        pass  # The recordings already contain their instrument's filter and output path.
+    elif part.voice in PATCHES:
         mono = signal.sosfilt(
             signal.butter(
                 2, [24, part.controls["cutoff"]], "bandpass", fs=SR, output="sos"
@@ -231,7 +243,9 @@ def take(song, part, rng, length):
         return mono
     angle = (part.pan + 1) * np.pi / 4
     stereo = mono[:, None] * [math.cos(angle), math.sin(angle)]
-    if part.controls.get("tone") in ("pocket", "pink") or part.voice == "cross":
+    if part.controls.get("tone") in ("pocket", "pink", "sampled-pink") or (
+        part.voice == "cross" and not sampled
+    ):
         # Early reflections approximate a nearby microphone.
         for ms, channel, amount in [
             (5.7, 0, 0.23),
@@ -268,14 +282,14 @@ def loudness(x):
     return pyln.Meter(SR).integrated_loudness(x)
 
 
-def mix(song, stems=False):
+def mix(song, stems=False, bank=None):
     length = round(SR * song.seconds)
     fade = np.sin(np.linspace(np.pi / 2, 0, round(SR * song.fade))) ** 2
     parts = []
     master = np.zeros((length, 2) if song.output == "studio" else length)
     peak = 0
     for i, part in enumerate(song.parts):
-        x = take(song, part, np.random.default_rng([song.seed, i]), length)
+        x = take(song, part, np.random.default_rng([song.seed, i]), length, bank)
         x[-len(fade) :] *= fade if x.ndim == 1 else fade[:, None]
         master += x
         peak = max(peak, np.max(np.abs(x)))

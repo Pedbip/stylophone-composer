@@ -3,10 +3,13 @@
 import argparse
 import csv
 import json
+from functools import partial
 from pathlib import Path
 
+import ensemble
 import mido
 import numpy as np
+import samples
 import soundfile as sf
 from circuit import vintage_table
 from harmony import frequency, name, tables
@@ -109,10 +112,10 @@ def midi_file(song):
     return mid
 
 
-def render(data, base, mp3=False, stems=False):
+def render(data, base, mp3=False, stems=False, bank=None):
     song = compile_score(data)
     mid = midi_file(song)
-    x, layers = mix(song, stems)
+    x, layers = mix(song, stems, bank)
     base = Path(base)
     base.parent.mkdir(parents=True, exist_ok=True)
     dest = str(base)
@@ -156,7 +159,24 @@ def main():
     parser.add_argument(
         "--stems", action="store_true", help="Also export each take with mix processing"
     )
+    parser.add_argument("--samples", type=Path, help="Local synth bank with bank.json")
+    parser.add_argument(
+        "--omnichord-dir",
+        type=Path,
+        help="Trusted Omnichord Composer 3.1 checkout or skill",
+    )
+    parser.add_argument(
+        "--omnichord-score", type=Path, help="Pair a separate Omnichord JSON file"
+    )
+    options = parser.add_mutually_exclusive_group()
+    options.add_argument("--solo", choices=["stylophone", "omnichord"])
+    options.add_argument("--export-omnichord", action="store_true")
     args = parser.parse_args()
+    joint = (
+        args.omnichord_dir or args.omnichord_score or args.solo or args.export_omnichord
+    )
+    if not args.score and (joint or args.samples):
+        parser.error("Partner and sample options require --score")
     try:
         if args.tables:
             table(args.out / "keyboard.csv")
@@ -168,13 +188,26 @@ def main():
             )
             render(data, args.out, args.mp3, args.stems)
         else:
-            render(
-                json.loads(args.score.read_text(encoding="utf-8-sig")),
-                args.out,
-                args.mp3,
-                args.stems,
+            data = json.loads(args.score.read_text(encoding="utf-8-sig"))
+            if not isinstance(data, dict):
+                raise ValueError("Expected a JSON score object")
+            output = partial(
+                render, bank=samples.load(args.samples) if args.samples else None
             )
-    except (ValueError, OSError, sf.LibsndfileError) as exc:
+            if (
+                args.omnichord_score
+                or "omnichord" in data
+                or "stylophone" in data
+                or ensemble.is_harp(data)
+            ):
+                ensemble.run(data, args, output)
+            elif joint:
+                raise ValueError(
+                    "Supply an Omnichord or joint score to use partner options"
+                )
+            else:
+                output(data, args.out, args.mp3, args.stems)
+    except (TypeError, ValueError, OSError, sf.LibsndfileError) as exc:
         parser.error(str(exc))
 
 

@@ -2,4 +2,5 @@
 *.mp3 binary
 *.mid binary
 *.wav binary
+*.flac binary
 *.html -diff

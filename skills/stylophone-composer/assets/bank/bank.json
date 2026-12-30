@@ -1,0 +1,132 @@
+{
+  "contact-01": {
+    "midi": 57,
+    "hz": 198.69606,
+    "loop": true
+  },
+  "contact-02": {
+    "midi": 58,
+    "hz": 210.52661,
+    "loop": true
+  },
+  "contact-03": {
+    "midi": 59,
+    "hz": 223.05713,
+    "loop": true
+  },
+  "contact-04": {
+    "midi": 60,
+    "hz": 236.2954,
+    "loop": true
+  },
+  "contact-05": {
+    "midi": 61,
+    "hz": 250.36128,
+    "loop": true
+  },
+  "contact-06": {
+    "midi": 62,
+    "hz": 265.23053,
+    "loop": true
+  },
+  "contact-07": {
+    "midi": 63,
+    "hz": 281.0043,
+    "loop": true
+  },
+  "contact-08": {
+    "midi": 64,
+    "hz": 297.73517,
+    "loop": true
+  },
+  "contact-09": {
+    "midi": 65,
+    "hz": 315.46589,
+    "loop": true
+  },
+  "contact-10": {
+    "midi": 66,
+    "hz": 334.1797,
+    "loop": true
+  },
+  "contact-11": {
+    "midi": 67,
+    "hz": 354.08006,
+    "loop": true
+  },
+  "contact-12": {
+    "midi": 68,
+    "hz": 375.16138,
+    "loop": true
+  },
+  "contact-13": {
+    "midi": 69,
+    "hz": 397.41119,
+    "loop": true
+  },
+  "contact-14": {
+    "midi": 70,
+    "hz": 421.0727,
+    "loop": true
+  },
+  "contact-15": {
+    "midi": 71,
+    "hz": 446.18545,
+    "loop": true
+  },
+  "contact-16": {
+    "midi": 72,
+    "hz": 472.61398,
+    "loop": true
+  },
+  "contact-17": {
+    "midi": 73,
+    "hz": 500.81535,
+    "loop": true
+  },
+  "contact-18": {
+    "midi": 74,
+    "hz": 530.56277,
+    "loop": true
+  },
+  "contact-19": {
+    "midi": 75,
+    "hz": 562.1106,
+    "loop": true
+  },
+  "contact-20": {
+    "midi": 76,
+    "hz": 595.48393,
+    "loop": true
+  },
+  "brute-bass": {
+    "midi": 24,
+    "hz": 32.89997,
+    "loop": true
+  },
+  "brute-blip": {
+    "midi": 72,
+    "hz": 521.31477,
+    "loop": false
+  },
+  "volca-bass": {
+    "midi": 36,
+    "hz": 65.38989,
+    "loop": true
+  },
+  "volca-ring": {
+    "midi": 24,
+    "hz": 32.68017,
+    "loop": true
+  },
+  "moog-blip": {
+    "midi": 72,
+    "hz": 521.94267,
+    "loop": false
+  },
+  "mono-bass": {
+    "midi": 36,
+    "hz": 65.43089,
+    "loop": true
+  }
+}

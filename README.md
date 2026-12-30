@@ -1,14 +1,33 @@
 # Stylophone Composer
 
-Write original music for **Stylophone and synths** with Codex, Claude Code or another agent that can edit files. Describe a scene and the agent writes an editable JSON score. The local Python engine turns the score into a recording, separate tracks, MIDI and numbered Stylophone tabs.
+Write original music for **Stylophone, synths and Omnichord** with Codex, Claude Code or another agent that can edit files. Describe a scene and the agent writes an editable JSON score. The local Python engine turns the score into a recording, separate tracks, MIDI and numbered Stylophone tabs.
 
 > Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
+
+## Hear the recorded instruments
+
+[Play Contact Check](previews/contact-check.mp3) · [Score](skills/stylophone-composer/assets/contact-check.json) · [Recorded notes and credits](skills/stylophone-composer/references/samples.md)
+
+Hear the Stylophone first, a Korg Volca Keys at 2.2 seconds and both together at 4.4 seconds. The skill includes 20 individually tuned Stylophone contacts and six synth recordings from Korg, Arturia and Moog. Set `tone` to `sampled` for the recorded stylus or `sampled-pink` for the extra bite of the speaker model. Select a synth recording with `"sample":"volca-bass"`. You can also load your own synth notes.
+
+## Afterglow · Play with Omnichord Composer
+
+[Play Afterglow](previews/afterglow.mp3) · [Score](skills/stylophone-composer/assets/afterglow.json) · [MIDI](previews/afterglow.mid) · [Tabs](previews/afterglow.tabs.txt) · [Duet guide](skills/stylophone-composer/references/duets.md)
+
+The Omnichord opens alone. The Stylophone and synths take over at 4.7 seconds. At 9.4 seconds, the strumplate returns with the full ensemble. Edit `players` to trade parts by bar or let a synth follow the Omnichord harmony, bass or strumplate.
+
+After setup, the first command works on its own. The second uses [Omnichord Composer](https://github.com/Pedbip/omnichord-composer) 3.1 or later. Install the companion skill or append `--omnichord-dir PATH` with its checkout. Both programs can open the exported `.duet.json`.
+
+```sh
+python compose.py --score skills/stylophone-composer/assets/contact-check.json --out output/check --mp3 --stems
+python compose.py --score skills/stylophone-composer/assets/afterglow.json --out output/session --mp3 --stems
+```
 
 ## Pocket Relay · Stylophone and a 64-step synth
 
 [Listen to the new duet](previews/pocket-relay.mp3) · [Open the score](skills/stylophone-composer/assets/pocket-relay.json) · [Tabs](previews/pocket-relay.tabs.txt) · [MIDI](previews/pocket-relay.mid)
 
-A low synth pattern starts the 18-second cue. A high, bright stylus interrupts it with short notes and fast slides. This is the starting arrangement for new requests.
+A low synth pattern starts the 18-second cue. A high, bright stylus interrupts it with short notes and fast slides. This version uses synthesized oscillators.
 
 [Download Keys & Chords](docs/keys-and-chords.html) and open the saved HTML file in a browser. Tap the 20 numbered contacts, compare the Pink and Vintage profiles, choose a root and chord type, or build your own voicing. Listen to the synth chord and the playable stylus arpeggio. The page includes 153 isolated synthesized sounds and the duet.
 
@@ -93,7 +112,7 @@ The last stroke travels from contact 5 to 8 in 0.28 beats. The stylus stays on 8
 
 ## Instrument and verification
 
-The [S-1 playing guide](https://stylophone.com/wp-content/uploads/2024/04/Stylophone-User-Guide.pdf#page=6) informs the registers, tuning and playing gestures. The sound is an independent synthesis approximation. Matching an individual unit would require recordings of that instrument. The software adds multitracking, synth voices and MIDI export. The [physical S-1 uses audio output](https://stylophone.com/knowledge-hub/faq/).
+The [S-1 playing guide](https://stylophone.com/wp-content/uploads/2024/04/Stylophone-User-Guide.pdf#page=6) informs the registers, tuning and playing gestures. The sound options include independent synthesis models and pitch-corrected recordings. Matching an individual unit would require recordings of that instrument. The software adds multitracking, synth voices and MIDI export. The [physical S-1 uses audio output](https://stylophone.com/knowledge-hub/faq/).
 
 - [How the keyboard and sound model work](skills/stylophone-composer/references/instrument.md)
 - [Timing, patches, mixing and export settings](skills/stylophone-composer/references/score.md)

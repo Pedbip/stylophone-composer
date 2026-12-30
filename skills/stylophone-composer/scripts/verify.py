@@ -3,9 +3,13 @@
 import json
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 
+import ensemble
 import mido
 import numpy as np
+import samples
 import soundfile as sf
 from circuit import rc
 from harmony import NAMES, QUALITIES, frequency, name, pitch, stylus_path, voicing
@@ -118,7 +122,144 @@ def verify_pitch_library():
     )
 
 
+def verify_recordings():
+    errors = []
+    for i, key in enumerate(KEYS):
+        song = compile_score(
+            {
+                "bpm": 60,
+                "voice": "classic",
+                "tone": "sampled",
+                "drift": 0,
+                "bars": [[[0, key, 1.65]]],
+                "seconds": 1.8,
+            }
+        )
+        x, _ = mix(song)
+        y = x[4800:74400]
+        spec = abs(np.fft.rfft(y * np.hanning(len(y)), n=SR * 8))
+        errors.append(abs(spec.argmax() / 8 - frequency(57 + i)))
+        check(np.std(y[-12000:]) > 0.01, "Sustain past loop seam")
+    check(max(errors) < 0.5, "Sampled contact tuning")
+    print(f"20 recorded contacts, max pitch error {max(errors):.3f} Hz")
+    for key in (
+        "brute-bass",
+        "brute-blip",
+        "volca-bass",
+        "volca-ring",
+        "moog-blip",
+        "mono-bass",
+    ):
+        song = compile_score(
+            {"voice": "cross", "sample": key, "echo": 0, "bars": [[[0, "C4", 0.75]]]}
+        )
+        x, _ = mix(song)
+        check(np.isfinite(x).all() and abs(x).max() > 0.01, key)
+    song = compile_score(
+        {
+            "voice": "lead",
+            "tone": "sampled-pink",
+            "bars": [[[0, {"from": 1, "to": 12, "over": 0.25}, 1.7, 0.8, 24]]],
+        }
+    )
+    check(abs(mix(song)[0]).max() > 0.01, "Sampled slide and vibrato")
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp)
+        (path / "bank.json").write_text('{"cross-69":{"midi":69,"hz":440,"loop":true}}')
+        sf.write(
+            path / "cross-69.flac",
+            np.sin(2 * np.pi * 440 * np.arange(SR // 5) / SR),
+            SR,
+        )
+        song = compile_score(
+            {"voice": "cross", "echo": 0, "bpm": 60, "bars": [[[0, "A3", 1.1]]]}
+        )
+        x, _ = mix(song, bank=samples.load(path))
+        check(abs(np.fft.rfft(x[2400:50400, 0])).argmax() == 220, "Local synth bank")
+
+
+def verify_duet():
+    score = json.loads((ROOT / "assets/afterglow.json").read_text(encoding="utf8"))
+    harp, sty, players, settings = ensemble.prepare(score)
+    check(
+        harp["bars"][0]["chord"] == "Am7" and harp["bars"][2]["chord"] == "-",
+        "Harmony and rests",
+    )
+    check("chordFrom" in score["omnichord"]["bars"][0], "Non-destructive conversion")
+    for bad in (
+        dict(score, players=["both"]),
+        dict(score, omnichord=dict(score["omnichord"], bpm=40)),
+    ):
+        try:
+            ensemble.prepare(bad)
+        except ValueError:
+            continue
+        raise AssertionError("Invalid timeline accepted")
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp)
+        args = SimpleNamespace(
+            out=path / "part",
+            omnichord_score=None,
+            solo=None,
+            export_omnichord=True,
+            omnichord_dir=None,
+            mp3=False,
+            stems=True,
+        )
+        ensemble.run(score, args, render)
+        check(
+            json.loads((path / "part.omnichord.json").read_text()) == harp,
+            "Omnichord handoff",
+        )
+        try:
+            ensemble.locate()
+        except FileNotFoundError:
+            print("Partner not installed. Audio duet test skipped.")
+            return
+        args.out = path / "duo"
+        args.export_omnichord = False
+        ensemble.run(score, args, render)
+
+        def read(name):
+            return sf.read(path / ("duo." + name))[0]
+
+        a, b = read("omnichord.wav"), read("stylophone.wav")
+        check(np.max(abs(a + b - read("wav"))) < 1e-6, "Aligned buses")
+        check(
+            np.max(
+                abs(
+                    sum(sf.read(p)[0] for p in path.glob("duo.stylophone.take-*.wav"))
+                    - b
+                )
+            )
+            < 1e-6,
+            "Aligned duet takes",
+        )
+        check(
+            abs(b[: 4 * SR]).max() < 1e-6 and abs(a[6 * SR : 9 * SR]).max() < 1e-5,
+            "Alternating solo bars",
+        )
+        portable = json.loads((path / "duo.duet.json").read_text())
+        check(
+            ensemble.prepare(portable)[1]["tracks"][-1]["bars"][4], "Expanded follower"
+        )
+        mid = mido.MidiFile(path / "duo.mid")
+        check(abs(mid.length - len(a) / SR) < 0.002, "Duet MIDI timing")
+        check(
+            all(
+                m.channel != 9
+                for t in mid.tracks[-4:]
+                for m in t
+                if hasattr(m, "channel")
+            ),
+            "Percussion channel reserved",
+        )
+        print("PASS - Omnichord exchange, bar switches, stems and MIDI")
+
+
 def main(folder):
+    verify_recordings()
+    verify_duet()
     verify_pitch_library()
     for voice, low in LOW.items():
         for i, k in enumerate(KEYS):

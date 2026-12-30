@@ -1,0 +1,140 @@
+"""Pitch-corrected contact and hardware recordings. No network or score-supplied paths."""
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from harmony import frequency
+from scipy import signal
+from score import PATCHES, SR, bottom
+
+BANK = Path(__file__).resolve().parents[1] / "assets/bank"
+
+
+def load(folder):
+    rows = json.loads((folder / "bank.json").read_text(encoding="utf-8-sig"))
+    if not isinstance(rows, dict) or not rows:
+        raise ValueError("Expected a nonempty bank.json")
+    groups = {}
+    for key, row in rows.items():
+        if (
+            not re.fullmatch(r"[a-z]+-[0-9]{1,3}", key)
+            or key.split("-")[0] not in PATCHES
+        ):
+            raise ValueError("Local samples use voice-midi keys, e.g. cross-44")
+        midi = int(key.split("-")[1])
+        if not isinstance(row, dict) or row.get("midi") != midi or not 0 <= midi <= 127:
+            raise ValueError(f"Check the root MIDI note of {key}")
+        groups.setdefault(key.split("-")[0], {})[midi] = read(folder, key, row)
+    return groups
+
+
+def read(folder, key, row):
+    hz = row.get("hz")
+    loop = row.get("loop", False)
+    if type(hz) not in (int, float) or not 10 <= hz <= 14000 or type(loop) is not bool:
+        raise ValueError(f"Check hz and loop for {key}")
+    with sf.SoundFile(str(folder / (key + ".flac"))) as f:
+        if f.samplerate != SR or f.channels != 1 or not SR // 20 <= len(f) <= 10 * SR:
+            raise ValueError("Samples must be mono 48 kHz FLAC, 0.05–10 seconds")
+        x = f.read()
+    if abs(x).max() < 1e-6 or (loop and len(x) * hz / SR < 8):
+        raise ValueError(f"Silent or too short to loop: {key}")
+    return x, hz, loop
+
+
+@lru_cache(maxsize=26)
+def bundled(key):
+    rows = json.loads((BANK / "bank.json").read_text(encoding="utf8"))
+    return read(BANK, key, rows[key])
+
+
+def play(sample, position, ratio):
+    x, hz, loop = sample
+    if ratio > 1.03:
+        x = signal.sosfilt(signal.butter(8, 0.93 / ratio, output="sos"), x)
+    # Loop a whole number of periods with a raised cosine across the seam.
+    if loop and position[-1] >= 0.75 * len(x):
+        period = SR / hz
+        span = round(round(0.45 * len(x) / period) * period)
+        end = int(0.80 * len(x))
+        fade = min(int(0.15 * len(x)), round(0.04 * SR))
+        x = x[:end].copy()
+        w = np.sin(np.linspace(0, np.pi / 2, fade)) ** 2
+        x[-fade:] = x[-fade:] * (1 - w) + x[-span - fade : -span] * w
+        position = np.where(
+            position >= end, end - span + (position - end) % span, position
+        )
+        x = np.append(x, x[-span])
+    return np.interp(position, np.arange(len(x)), x, right=0)
+
+
+def synth(song, part, stroke, count, group):
+    ctl = part.controls
+    n = stroke.points[0][1]
+    sample = (
+        bundled(ctl["sample"])
+        if "sample" in ctl
+        else group[min(group, key=lambda m: (abs(m - n), m))]
+    )
+    ratio = frequency(n, song.a4) / sample[1]
+    t = np.arange(count) / SR
+    age = (stroke.end - stroke.start) * song.beat
+    attack = np.sin(np.minimum(np.minimum(age, t) / ctl["attack"], 1) * np.pi / 2) ** 2
+    release = np.clip((t - age) / ctl["release"], 0, 1)
+    return (
+        play(sample, t * SR * ratio, ratio)
+        * stroke.level
+        * attack
+        * np.cos(release * np.pi / 2) ** 2
+    )
+
+
+def stylus(song, part, stroke, count, rng):
+    t = np.arange(count) / SR
+    clock = t + stroke.start * song.beat
+    cents = part.controls["trim"] + song.drift * (
+        0.64 * np.sin(4.13 * clock) + rng.uniform(-0.36, 0.36)
+    )
+    cents += (
+        stroke.vibrato
+        * np.sin(2 * np.pi * song.rate * clock)
+        * np.minimum(t / 0.095, 1)
+    )
+    speed = np.exp2(cents / 1200)
+    out = np.zeros(count)
+    begin = 0
+    for i, (_, midi) in enumerate(stroke.points):
+        stop = (
+            round((stroke.points[i + 1][0] - stroke.start) * song.beat * SR)
+            if i + 1 < len(stroke.points)
+            else count
+        )
+        sample = bundled(f"contact-{midi - bottom(part.voice, 'sampled') + 1:02}")
+        ratio = frequency(midi, song.a4) / sample[1]
+        pos = (np.cumsum(speed[begin:stop]) - speed[begin]) * ratio
+        # During a slide, move directly into the sustained tone of the new key.
+        x = play(sample, pos + (round(0.07 * SR) if i else 0), ratio)
+        fade = min(64, len(x) // 2)
+        if fade:
+            w = np.sin(np.linspace(0, np.pi / 2, fade)) ** 2
+            x[:fade] *= w
+            x[-fade:] *= w[::-1]
+        out[begin:stop] = x
+        begin = stop
+    age = (stroke.end - stroke.start) * song.beat
+    if part.controls["tone"] == "sampled-pink":
+        # Blend the upper partials of a driven signal into the close speaker model.
+        driven = np.tanh(4.6 * signal.resample_poly(out, 2, 1))
+        bright = signal.sosfilt(
+            signal.butter(2, 2300, "highpass", fs=2 * SR, output="sos"), driven
+        )
+        out += 0.53 * signal.resample_poly(bright, 1, 2)
+        # A stylus landing excites the case once per gesture, even on long slides.
+        out += 0.13 * rng.standard_normal(count) * np.exp(-t / 0.006)
+        out += 0.20 * np.sin(2 * np.pi * 1820 * t) * np.exp(-t / 0.009)
+        out *= 0.72 + 0.43 * np.exp(-t / 0.036)
+    return out * stroke.level * np.exp(-np.maximum(0, t - age) / 0.009)
