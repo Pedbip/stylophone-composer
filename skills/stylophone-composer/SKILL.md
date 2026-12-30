@@ -1,11 +1,13 @@
 ---
 name: stylophone-composer
-description: Compose and render original Stylophone and synth arrangements in local Python. Use for Stylophone S-1 leads, numbered tabs, stylus slides, vibrato, synth bass, pads and arpeggios alongside Stylophone, or revisions and exports of these JSON scores to WAV, MP3, stems and MIDI.
+description: Compose and render original Stylophone and synth arrangements in local Python. Use for Stylophone S-1 leads, numbered tabs, stylus slides, vibrato, OP-1 field inspired step sequences, chord voicings, vintage tuning and arpeggios alongside Stylophone, or revisions and exports of these JSON scores to WAV, MP3, stems and MIDI.
 ---
 
 # Stylophone Composer
 
-Write an editable score for the scene. Default to a close, two-instrument performance like [Tin and Taps](assets/tin-and-taps.json). For the stylus use `voice: classic` with `tone: pocket`, mostly upper contacts, short taps that run together, and a few longer notes. Set `echo` to zero. Put one `blip` synth on a separate track. Let it answer off the beat, sometimes cutting across a held note. Start near 108 BPM and vary the second pass. Keep the low end light. For a solo, keep a single stylus track. Use the [score guide](references/score.md) for timing, patches and gestures and [Pocket Orbit](assets/pocket-orbit.json) for a fuller layered arrangement. Write new phrases for new music. Keep the original JSON when revising.
+Write an editable score for the scene. Start with a two-instrument performance like [Pocket Relay](assets/pocket-relay.json). Write a steady low sequence for `voice: cross` with eight steps per bar. Set `echo` to zero. Let `voice: lead` with `tone: pink` answer with short, irregular stylus taps, occasional slides and rests. Try 108 BPM. Avoid a sub layer when aiming for a small speaker sound.
+
+For named chords, MIDI pitches, keyboard positions, step grids and historical circuit tuning, read [Models and harmony](references/models.md). A stylus plays chord tones sequentially. Synths can voice them together. For the opposite arrangement with a steady stylus and percussive synth responses, use [Tin and Taps](assets/tin-and-taps.json). For a solo, keep a single stylus track. Use the [score guide](references/score.md) for timing, patches and gestures and [Pocket Orbit](assets/pocket-orbit.json) for a fuller layered arrangement. Write new phrases for new music. Keep the original JSON when revising.
 
 - Plan entrances and rests around dialogue and edit points. Give the stylus a short motif with one distinctive slide. Save vibrato for sustained notes. For a fuller arrangement, try a quiet pad with a moving sub and bring in an alternating arpeggio at the turn. Move synth responses into gaps in the tune.
 - Use `classic` for the middle register. `bass` is a low Stylophone and `sub` is a separate synth. Write chords on a synth track. For tuning, printed key numbers, model assumptions and physical limits see the [instrument notes](references/instrument.md).

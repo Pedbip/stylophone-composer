@@ -1,5 +1,7 @@
 # Stylophone S-1 reference
 
+For the Pink speaker model, vintage resistor ladder, OP–1 field layout, chord library and step sequencer, see [Models and harmony](models.md). The table below applies to modern profiles.
+
 The [Dubreq S-1 instructions](https://stylophone.com/wp-content/uploads/2026/04/STYLO-Instructions-Translations-June24.pdf#page=1) show 12 lower contacts and eight raised accidentals. The [playing guide](https://stylophone.com/wp-content/uploads/2024/04/Stylophone-User-Guide.pdf#page=6) describes individual touches, slides, tuning, the vibrato switch and three octave positions. The [manufacturer FAQ](https://stylophone.com/knowledge-hub/faq/) describes audio output and the absence of MIDI on the S-1. Use exported MIDI with a sequencer or another instrument.
 
 ## Software tuning

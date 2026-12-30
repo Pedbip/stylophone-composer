@@ -1,13 +1,15 @@
 """Compile contact numbers and concert pitches into one performance timeline."""
 
 import math
-import re
 from dataclasses import dataclass
+
+from harmony import name, pitch, stylus_path, voicing
 
 KEYS = (1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, 10.5, 11, 11.5, 12)
 LOW = {"bass": 45, "classic": 57, "lead": 69}
 # General MIDI fallback, low-pass Hz, attack seconds, release seconds, detune cents
 PATCHES = {
+    "cross": (81, 2750, 0.002, 0.043, 3),
     "blip": (115, 9500, 0.0015, 0.052, 7),
     "sub": (38, 760, 0.008, 0.09, 0),
     "pad": (89, 1700, 0.32, 1.1, 8),
@@ -17,33 +19,20 @@ PATCHES = {
 }
 SR = 48000
 PPQ = 960
-NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
 
-def name(midi):
-    return NAMES[midi % 12] + str(midi // 12 - 1)
+def bottom(voice, tone):
+    return LOW[voice] - (12 if tone == "vintage" else 0)
 
 
-def frequency(midi, a4=440):
-    return a4 * 2 ** ((midi - 69) / 12)
-
-
-def index(value, voice):
+def index(value, voice, tone="standard"):
     if type(value) in (float, int) and value in KEYS:
         return KEYS.index(value)
     if isinstance(value, str):
-        m = re.fullmatch(r"([a-gA-G])([#b]?)([0-9])", value)
-        if m:
-            note, accidental, octave = m.groups()
-            midi = (
-                (int(octave) + 1) * 12
-                + NAMES.index(note.upper())
-                + {"b": -1, "": 0, "#": 1}[accidental]
-            )
-            i = midi - LOW[voice]
-            if 0 <= i < len(KEYS):
-                return i
-    start = LOW[voice]
+        i = pitch(value) - bottom(voice, tone)
+        if 0 <= i < len(KEYS):
+            return i
+    start = bottom(voice, tone)
     raise ValueError(
         f"Invalid key {value!r} for {voice}. Use a printed number or {name(start)} to {name(start + 19)}."
     )
@@ -107,13 +96,13 @@ class Song:
         return 60 / self.bpm
 
 
-def gesture(key, voice, duration):
+def gesture(key, voice, duration, tone):
     if not isinstance(key, dict):
-        return [index(key, voice)], 0
+        return [index(key, voice, tone)], 0
     fields(key, "from to over via")
     if not {"from", "to", "over"} <= key.keys():
         raise ValueError("Slide needs from, to and over")
-    first, last = [index(key[k], voice) for k in ("from", "to")]
+    first, last = [index(key[k], voice, tone) for k in ("from", "to")]
     via = key.get("via", "all")
     if via not in ("all", "white") or first == last:
         raise ValueError("Use distinct endpoints and via all or white")
@@ -128,29 +117,15 @@ def gesture(key, voice, duration):
 
 
 def synth_notes(key, sequential):
-    chord = key if isinstance(key, list) else [key]
-    if not 1 <= len(chord) <= 8:
-        raise ValueError("Use one to eight pitches")
-    notes = []
-    for note in chord:
-        m = (
-            re.fullmatch(r"([a-gA-G])([#b]?)([0-9])", note)
-            if isinstance(note, str)
-            else None
-        )
-        if not m:
-            raise ValueError("Synths use pitches such as A2 or a list of pitches")
-        letter, accidental, octave = m.groups()
-        midi = (
-            (int(octave) + 1) * 12
-            + NAMES.index(letter.upper())
-            + {"b": -1, "": 0, "#": 1}[accidental]
-        )
-        if not 24 <= midi <= 96:
-            raise ValueError("Use synth pitches C1 through C7")
-        if not sequential and midi in notes:
-            raise ValueError("Use distinct pitches in a simultaneous chord")
-        notes.append(midi)
+    if isinstance(key, dict):
+        notes = voicing(key)
+    else:
+        chord = key if isinstance(key, list) else [key]
+        if not chord:
+            raise ValueError("Use a nonempty note list")
+        notes = [pitch(k) for k in chord]
+    if not sequential and len(set(notes)) != len(notes):
+        raise ValueError("Use distinct simultaneous pitches")
     return notes
 
 
@@ -172,6 +147,23 @@ def expand_synth(strokes, voice, key, start, length, level, controls):
             strokes.append(Stroke(start, start + length, ((start, pitch),), level, 0))
 
 
+def grid(bar, meter):
+    """Expand a bar of sequencer steps onto the same timeline as written events."""
+    fields(bar, "steps swing gate")
+    steps = bar.get("steps")
+    if not isinstance(steps, list) or not 1 <= len(steps) <= 128:
+        raise ValueError("Use 1 to 128 steps per bar")
+    swing = number(bar.get("swing", 0), "swing", 0, 0.48)
+    gate = number(bar.get("gate", 0.96), "gate", 0.1, 1)
+    tick = meter / len(steps)
+    times = [tick * (i + (i % 2) * swing) for i in range(len(steps))] + [meter]
+    return [
+        [times[i], k, (times[i + 1] - times[i]) * gate]
+        for i, k in enumerate(steps)
+        if k is not None
+    ]
+
+
 def part(track, meter, n):
     if not isinstance(track, dict):
         raise ValueError("Each track must be an object")
@@ -185,7 +177,8 @@ def part(track, meter, n):
             track,
             common
             + "cutoff attack release detune"
-            + (" step gate" if voice == "arp" else ""),
+            + (" step gate" if voice == "arp" else "")
+            + (" ratio mod decay sustain" if voice == "cross" else ""),
         )
         _, cutoff, attack, release, detune = PATCHES[voice]
         for param, default, lo, hi in [
@@ -195,15 +188,25 @@ def part(track, meter, n):
             ("detune", detune, 0, 40),
         ]:
             controls[param] = number(track.get(param, default), param, lo, hi)
+        if voice == "cross":
+            for k, v, lo, hi in [
+                ("ratio", 2, 0.25, 8),
+                ("mod", 0.46, 0, 4),
+                ("decay", 0.095, 0.001, 4),
+                ("sustain", 0.82, 0, 1),
+            ]:
+                controls[k] = number(track.get(k, v), k, lo, hi)
         if voice == "arp":
             controls["step"] = number(track.get("step", 0.5), "step", 0.0625, 4)
             controls["gate"] = number(track.get("gate", 0.65), "gate", 0.1, 1)
     else:
-        fields(track, common + "vibrato tone")
+        fields(track, common + "vibrato tone trim")
+        controls["trim"] = number(track.get("trim", 0), "trim", -100, 100)
         tone = track.get("tone", "standard")
-        if tone not in ("standard", "pocket"):
-            raise ValueError("Stylus tone must be standard or pocket")
+        if tone not in ("standard", "pocket", "pink", "vintage"):
+            raise ValueError("Stylus tone must be standard, pocket, pink or vintage")
         controls["tone"] = tone
+        base = bottom(voice, tone)
     controls["send"] = number(
         track.get("send", 0 if voice == "sub" else 1), "send", 0, 1
     )
@@ -219,6 +222,8 @@ def part(track, meter, n):
         raise ValueError("Expected a nonempty bars array")
     strokes = []
     for b, bar in enumerate(bars):
+        if isinstance(bar, dict):
+            bar = grid(bar, meter)
         if not isinstance(bar, list):
             raise ValueError(f"{title}, bar {b + 1} must be a list")
         for j, event in enumerate(bar):
@@ -239,13 +244,30 @@ def part(track, meter, n):
                     expand_synth(strokes, voice, key, start, length, level, controls)
                     continue
                 depth = number(opts[1] if len(opts) > 1 else vib, "vibrato", 0, 100)
-                path, travel = gesture(key, voice, length)
                 if strokes and strokes[-1].end > start + 1e-9:
                     raise ValueError(
                         "One stylus per track. Sort events, shorten the previous stroke or overdub."
                     )
+                if isinstance(key, dict) and ("chord" in key or "set" in key):
+                    path = stylus_path(key, base)
+                    step = length / len(path)
+                    if step < 2 / PPQ:
+                        raise ValueError("Allow two MIDI ticks per arpeggio note")
+                    for k, i in enumerate(path):
+                        onset = start + k * step
+                        strokes.append(
+                            Stroke(
+                                onset,
+                                onset + 0.91 * step,
+                                ((onset, base + i),),
+                                level,
+                                depth,
+                            )
+                        )
+                    continue
+                path, travel = gesture(key, voice, length, tone)
                 points = tuple(
-                    (start + travel * i / max(1, len(path) - 1), LOW[voice] + k)
+                    (start + travel * i / max(1, len(path) - 1), base + k)
                     for i, k in enumerate(path)
                 )
                 strokes.append(Stroke(start, start + length, points, level, depth))
@@ -269,7 +291,7 @@ def part(track, meter, n):
 def compile_score(data):
     fields(
         data,
-        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan vibrato tone bars send cutoff attack release detune step gate",
+        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan vibrato tone trim bars send cutoff attack release detune step gate ratio mod decay sustain",
     )
     meter = data.get("meter", 4)
     if type(meter) is not int or not 1 <= meter <= 12:
@@ -290,6 +312,7 @@ def compile_score(data):
             "pan",
             "vibrato",
             "tone",
+            "trim",
             "bars",
             "send",
             "cutoff",
@@ -298,6 +321,10 @@ def compile_score(data):
             "detune",
             "step",
             "gate",
+            "ratio",
+            "mod",
+            "decay",
+            "sustain",
         ]
         if k in data
     }

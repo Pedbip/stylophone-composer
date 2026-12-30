@@ -4,11 +4,25 @@ Write original music for **Stylophone and synths** with Codex, Claude Code or an
 
 > Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
 
+## Pocket Relay · Stylophone and a 64-step synth
+
+[Listen to the new duet](previews/pocket-relay.mp3) · [Open the score](skills/stylophone-composer/assets/pocket-relay.json) · [Tabs](previews/pocket-relay.tabs.txt) · [MIDI](previews/pocket-relay.mid)
+
+A low synth pattern starts the 18-second cue. A high, bright stylus interrupts it with short notes and fast slides. This is the starting arrangement for new requests.
+
+[Download Keys & Chords](docs/keys-and-chords.html) and open the saved HTML file in a browser. Tap the 20 numbered contacts, compare the Pink and Vintage profiles, choose a root and chord type, or build your own voicing. Listen to the synth chord and the playable stylus arpeggio. The page includes 153 isolated synthesized sounds and the duet.
+
+The [model guide](skills/stylophone-composer/references/models.md) separates the documented 1968 circuit, the S-1 Pink listening model and the OP–1 field inspired digital patch. Browse [128 MIDI pitches](skills/stylophone-composer/references/midi.csv), [756 chord symbols](skills/stylophone-composer/references/chords.csv) and [4,095 pitch-class sets](skills/stylophone-composer/references/sets.csv).
+
+```sh
+python compose.py --score skills/stylophone-composer/assets/pocket-relay.json --out output/pocket-relay --mp3 --stems
+```
+
 ## Listen to Tin and Taps
 
 [Play the 18-second duet](previews/tin-and-taps.mp3) · [Score](skills/stylophone-composer/assets/tin-and-taps.json) · [Tabs](previews/tin-and-taps.tabs.txt) · [MIDI](previews/tin-and-taps.mid)
 
-This is the starting sound for new cues. A bright Stylophone carries the phrase while a second player answers with short synth hits. Listen for the flurry of clicks at eight seconds. The score uses `tone: pocket` on the Stylophone and `voice: blip` on the other track.
+This alternate arrangement reverses the roles. A bright Stylophone carries the phrase while a second player answers with short synth hits. Listen for the flurry of clicks at eight seconds. The score uses `tone: pocket` on the Stylophone and `voice: blip` on the other track.
 
 ## Listen to Pocket Orbit
 
@@ -56,6 +70,7 @@ The first command writes a **48 kHz, 24-bit stereo WAV** and five aligned WAV tr
 | Part | JSON voice | How to use it |
 |---|---|---|
 | Stylophone | `bass`, `classic`, `lead` | One stylus per track. Tap numbered contacts or slide across them. |
+| Digital sequence | `cross` | Drive a stepped line with two oscillators and an envelope. |
 | Percussive synth | `blip` | Play short, hollow replies with a downward pitch sweep. |
 | Synth bass | `sub` | Anchor the harmony with a clean low fundamental. |
 | Synth pad | `pad` | Sustain chords with gentle detuning and stereo chorus. |

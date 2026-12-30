@@ -1,4 +1,4 @@
 interface:
   display_name: "Stylophone Composer"
-  short_description: "Compose Stylophone and synth duets, tabs and audio stems"
-  default_prompt: "Use $stylophone-composer to write a playful 18-second duet with a bright Stylophone and short percussive synth replies. Export MP3, WAV, MIDI, tabs and stems."
+  short_description: "Compose Stylophone duets with synth chords and step sequences"
+  default_prompt: "Use $stylophone-composer to write a bright 18-second Pink Stylophone duet with a low 64-step synth pattern. Export MP3, WAV, MIDI, tabs and stems."

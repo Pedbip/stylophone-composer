@@ -8,7 +8,9 @@ from pathlib import Path
 import mido
 import numpy as np
 import soundfile as sf
-from score import KEYS, LOW, PATCHES, PPQ, SR, compile_score, frequency, name
+from circuit import vintage_table
+from harmony import frequency, name, tables
+from score import KEYS, LOW, PATCHES, PPQ, SR, bottom, compile_score
 from synth import loudness, mix
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,9 +21,9 @@ def table(path, a4=440):
     with path.open("w", encoding="utf-8", newline="") as f:
         writer = csv.writer(f)
         writer.writerow(["voice", "contact", "note", "midi", "Hz"])
-        for voice, bottom in LOW.items():
+        for voice, low in LOW.items():
             for offset, key in enumerate(KEYS):
-                n = bottom + offset
+                n = low + offset
                 writer.writerow([voice, key, name(n), n, f"{frequency(n, a4):.5f}"])
 
 
@@ -44,7 +46,8 @@ def tabs(song):
         for s in part.strokes:
             bar, beat = divmod(s.start, song.meter)
             pos = f"{int(bar) + 1}/{beat + 1:g}"
-            keys = ">".join(str(KEYS[n - LOW[part.voice]]) for _, n in s.points)
+            base = bottom(part.voice, part.controls["tone"])
+            keys = ">".join(str(KEYS[n - base]) for _, n in s.points)
             pitches = " ".join(name(n) for _, n in s.points)
             travel = f" over {s.points[-1][0] - s.start:g}" if len(s.points) > 1 else ""
             rows.append(
@@ -138,7 +141,11 @@ def main():
     group.add_argument(
         "--demo", action="store_true", help="Compare three registers, then vibrato"
     )
-    group.add_argument("--tables", action="store_true", help="Write keyboard.csv")
+    group.add_argument(
+        "--tables",
+        action="store_true",
+        help="Write keyboard, MIDI, field, chord, circuit and pitch-class tables",
+    )
     parser.add_argument(
         "--out",
         required=True,
@@ -153,6 +160,8 @@ def main():
     try:
         if args.tables:
             table(args.out / "keyboard.csv")
+            tables(args.out)
+            vintage_table(args.out / "vintage.csv", KEYS)
         elif args.demo:
             data = json.loads(
                 (ROOT / "assets" / "registers.json").read_text(encoding="utf-8")

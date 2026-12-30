@@ -4,8 +4,10 @@ import math
 
 import numpy as np
 import pyloudnorm as pyln
+from circuit import charge, rc, speaker
+from harmony import frequency
 from scipy import signal
-from score import PATCHES, SR, frequency
+from score import PATCHES, SR, bottom
 
 OS = 2
 RATE = OS * SR
@@ -21,7 +23,8 @@ def ramp(phase, delta):
     return wave
 
 
-def oscillator(stroke, song, rng, samples, tone):
+def oscillator(stroke, song, rng, samples, part):
+    tone = part.controls["tone"]
     count = samples * OS
     t = np.arange(count) / RATE
     freq = np.empty(count)
@@ -32,7 +35,11 @@ def oscillator(stroke, song, rng, samples, tone):
             if i + 1 < len(stroke.points)
             else count
         )
-        freq[start:stop] = frequency(midi, song.a4)
+        if tone == "vintage":
+            _, k_rc, hz = rc(part.voice, midi - bottom(part.voice, tone), song.a4)
+        else:
+            hz = frequency(midi, song.a4)
+        freq[start:stop] = hz
         start = stop
     # Only the attack opens the gate. Pitch settles briefly at each new contact.
     if len(stroke.points) > 1:
@@ -45,25 +52,55 @@ def oscillator(stroke, song, rng, samples, tone):
         * np.sin(2 * np.pi * song.rate * clock)
         * np.minimum(t / 0.095, 1)
     )
+    if tone == "pink":
+        # Slight settling at the moment of contact and a small pitch flutter.
+        cents += 23 * np.exp(-t / 0.012) + 2.1 * np.sin(2 * np.pi * 12.4 * clock)
+    cents += part.controls["trim"]
     delta = freq * np.exp2(cents / 1200) / RATE
     phase = np.cumsum(delta) % 1
     # A narrow asymmetric pulse plus the curved charging ramp of a relaxation oscillator.
     saw = ramp(phase, delta)
     pulse = (saw - ramp((phase + 0.36) % 1, delta)) * 0.5
     raw = 0.62 * pulse + 0.48 * saw + 0.10 * (saw * saw - 1 / 3)
-    if tone == "pocket":
+    if tone == "vintage":
+        raw = charge(saw, k_rc)
+    elif tone == "pink":
+        # Narrow reset transient plus a curved ramp. A broad fundamental and
+        # high partials survive the midrange notch of the small speaker.
+        edge = (saw - ramp((phase + 0.042) % 1, delta)) * 0.5
+        raw = (
+            0.64 * charge(saw, 0.82)
+            + 0.51 * edge
+            + 0.22 * np.sin(2 * np.pi * (phase - 0.5))
+        )
+        raw += 0.32 * rng.standard_normal(count) * np.exp(-t / 0.007)
+        # Brief tip impact and a damped metal resonance.
+        raw += (
+            0.63
+            * np.sin(2 * np.pi * (1820 * t + 1.9 * (-np.expm1(-t / 0.004))))
+            * np.exp(-t / 0.009)
+        )
+        raw *= np.clip((freq / 550) ** 0.34, 0.52, 1.18)
+    elif tone == "pocket":
         # Sharper reset edge and brief stylus contact noise.
         raw = 0.76 * saw + 0.16 * pulse + 0.28 * (saw * saw - 1 / 3)
         raw += 0.10 * rng.standard_normal(count) * np.exp(-t / 0.004)
         raw *= np.clip((freq / 480) ** 0.89, 0.58, 1.42)
     else:
         raw += 0.025 * rng.standard_normal(count) * np.exp(-t / 0.002)
-    attack = -np.expm1(-t / 0.0023)
+    rise = 0.0023
+    if tone == "vintage":
+        rise = 0.0038 * (0.47 if part.voice == "lead" else 1)
+    elif tone == "pink":
+        rise = 0.00085
+    attack = -np.expm1(-t / rise)
     end = (stroke.end - stroke.start) * song.beat
     env = attack * np.exp(-np.maximum(t - end, 0) / 0.009)
+    if tone == "pink":
+        env *= 0.70 + 0.46 * np.exp(-t / 0.035)
     # Mild drive at twice the delivery rate.
     sound = (
-        np.tanh((0.86 if tone == "pocket" else 1.65) * raw)
+        np.tanh((0.95 if tone == "pink" else 0.86 if tone == "pocket" else 1.65) * raw)
         * env
         * (0.90 + 0.1 * np.exp(-t / 0.038))
     )
@@ -84,7 +121,29 @@ def synth_note(song, part, stroke, rng, count):
     )
     phase = hz * t
     spread = 2 ** (ctl["detune"] / 1200)
-    if voice == "blip":
+    if voice == "cross":
+        phase += 0.12 * (-np.expm1(-t / 0.006)) + 0.014 * np.sin(
+            2 * np.pi * 6.1 * (t + song.beat * stroke.start)
+        )
+        # Two digital oscillators. Decay controls both the amplifier and
+        # the amount of phase modulation from the second oscillator.
+        slow = np.exp(-np.maximum(held - ctl["attack"], 0) / ctl["decay"])
+        env *= ctl["sustain"] + (1 - ctl["sustain"]) * slow
+        other = phase * min(ctl["ratio"] * spread, 0.42 * SR / hz)
+        modulator = np.sin(2 * np.pi * other)
+        angle = phase + ctl["mod"] * (0.19 + 0.81 * slow) * modulator / (2 * np.pi)
+        # Vary pulse width slightly to keep each sustained step alive.
+        duty = 0.033 + 0.005 * np.sin(2 * np.pi * 2.7 * t)
+        delta = np.full_like(t, hz / SR)
+        carrier = ramp(angle % 1, delta)
+        pulse = (carrier - ramp((angle + duty) % 1, delta)) * 0.5
+        raw = 1.45 * np.tanh(1.4 * (1.02 * pulse + 0.15 * carrier + 0.09 * modulator))
+        raw *= np.clip((hz / 170) ** 0.41, 0.7, 1.2)
+        # Taper the sidebands into a sine in the extreme MIDI range.
+        if hz > 1400:
+            blend = min(1, (hz - 1400) / 1800)
+            raw = (1 - blend) * raw + blend * np.sin(2 * np.pi * phase)
+    elif voice == "blip":
         # Pitch falls into a short hollow tone, with a click on the front.
         sweep = phase + 0.52 * hz * 0.009 * (-np.expm1(-t / 0.009))
         mod = 3.6 * np.exp(-t / 0.027) * np.sin(2 * np.pi * phase * spread * 1.5)
@@ -131,7 +190,7 @@ def take(song, part, rng, length):
         if part.voice in PATCHES:
             mono[a:b] += synth_note(song, part, stroke, rng, b - a)
         else:
-            mono[a:b] += oscillator(stroke, song, rng, b - a, part.controls["tone"])
+            mono[a:b] += oscillator(stroke, song, rng, b - a, part)
     if part.voice in PATCHES:
         mono = signal.sosfilt(
             signal.butter(
@@ -139,6 +198,13 @@ def take(song, part, rng, length):
             ),
             mono,
         )
+        if part.voice == "cross":
+            mono = speaker(mono, SR, "cross")
+    elif part.controls["tone"] in ("pink", "vintage"):
+        mode = part.controls["tone"]
+        if song.output == "line" and mode == "vintage":
+            mode = "vintage-line"
+        mono = speaker(mono, SR, mode)
     elif part.controls["tone"] == "pocket":
         # Small speaker coloration, usable inside a stereo mix.
         mono = signal.sosfilt(
@@ -165,7 +231,7 @@ def take(song, part, rng, length):
         return mono
     angle = (part.pan + 1) * np.pi / 4
     stereo = mono[:, None] * [math.cos(angle), math.sin(angle)]
-    if part.controls.get("tone") == "pocket":
+    if part.controls.get("tone") in ("pocket", "pink") or part.voice == "cross":
         # Early reflections approximate a nearby microphone.
         for ms, channel, amount in [
             (5.7, 0, 0.23),

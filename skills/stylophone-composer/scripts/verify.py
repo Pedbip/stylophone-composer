@@ -7,7 +7,9 @@ from pathlib import Path
 import mido
 import numpy as np
 import soundfile as sf
-from score import KEYS, LOW, SR, compile_score, frequency, index, name
+from circuit import rc
+from harmony import NAMES, QUALITIES, frequency, name, pitch, stylus_path, voicing
+from score import KEYS, LOW, SR, compile_score, index
 from stylo import ROOT, midi_file, render, tabs
 from synth import mix
 
@@ -36,7 +38,88 @@ def validate_midi(mid, song):
         )
 
 
+def verify_pitch_library():
+    for n in range(128):
+        check(pitch(name(n)) == pitch(n) == n, "MIDI range")
+    check(
+        voicing({"keys": list(range(1, 25))}) == list(range(53, 77)), "Field keyboard"
+    )
+    check(voicing({"chord": "Dbmaj7/F"}) == [41, 49, 56, 60], "Slash bass")
+    check(voicing({"chord": "Bb7", "inversion": 1}) == [62, 65, 68, 70], "Inversion")
+    check(voicing({"chord": "D13"}) == [50, 54, 57, 60, 64, 67, 71], "Thirteenth")
+    check(voicing({"chord": "F#m7b5"}) == [54, 57, 60, 64], "Half diminished")
+    for semitones, root in enumerate(NAMES):
+        for quality, intervals in QUALITIES.items():
+            spec = {"chord": root + quality}
+            chord = voicing(spec)
+            check(chord == [48 + semitones + i for i in intervals], "Named voicing")
+            for i in range(len(chord)):
+                inv = voicing({**spec, "inversion": i})
+                check(
+                    inv == sorted(inv)
+                    and set(n % 12 for n in inv) == set(n % 12 for n in chord),
+                    "Chord inversion",
+                )
+    for mask in range(1, 4096):
+        key = {"set": mask}
+        chord = voicing(key)
+        check(sum(1 << (n % 12) for n in chord) == mask, "Pitch set")
+        for base in (33, 45, 57, 69):
+            path = stylus_path(key, base)
+            check(
+                all(0 <= k < 20 for k in path)
+                and [(k + base) % 12 for k in path] == [n % 12 for n in chord],
+                "Playable path",
+            )
+    for voice, anchor in zip(("bass", "classic", "lead"), (55, 110, 220)):
+        f = [rc(voice, i)[2] for i in range(20)]
+        check(abs(f[0] - anchor) < 1e-6 and np.all(np.diff(f) > 0), "Ladder tuning")
+        x, _ = mix(
+            compile_score(
+                {
+                    "voice": voice,
+                    "tone": "vintage",
+                    "drift": 0,
+                    "bpm": 60,
+                    "seconds": 1.1,
+                    "bars": [[[0, 12, 1]]],
+                }
+            )
+        )
+        mag = np.abs(np.fft.rfft(x[2400:45600] * np.hanning(43200), n=SR * 4))
+        check(abs(mag.argmax() / 4 - f[-1]) < 0.2, "Vintage audio frequency")
+    test = compile_score(
+        {
+            "tracks": [
+                {
+                    "voice": "classic",
+                    "bars": [[[0, {"chord": "Cmaj7", "octave": 4}, 2]]],
+                },
+                {
+                    "voice": "cross",
+                    "bars": [
+                        {
+                            "steps": [{"chord": "Cmaj7"}, None, {"set": 145}, 60],
+                            "swing": 0.2,
+                        }
+                    ],
+                },
+            ]
+        }
+    )
+    check(
+        len(test.parts[0].strokes) == 4 and len(test.parts[1].strokes) == 8,
+        "Chord paths",
+    )
+    check(test.parts[1].strokes[-1].start == 3.2, "Swing")
+    validate_midi(midi_file(test), test)
+    print(
+        f"PASS - 128 notes, {12 * len(QUALITIES)} chords and inversions, 4095 pitch sets, vintage oscillator and grid"
+    )
+
+
 def main(folder):
+    verify_pitch_library()
     for voice, low in LOW.items():
         for i, k in enumerate(KEYS):
             check(
@@ -76,7 +159,7 @@ def main(folder):
         {"bars": [[[0, 1, 2]]], "seconds": 0.5},
         {"bars": [[[0, 3, 1]]], "bpm": float("nan")},
         {"voice": "pad", "bars": [[[0, "C4", 2], [1, "C4", 1]]]},
-        {"voice": "pad", "bars": [[[0, 3, 2]]]},
+        {"voice": "pad", "bars": [[[0, 128, 2]]]},
         {"voice": "arp", "step": 0, "bars": [[]]},
         {"tracks": [{"bars": [[]]}]},
         {"tracks": []},
@@ -97,11 +180,25 @@ def main(folder):
         return spec[np.fft.rfftfreq(len(y), 1 / SR) > 4000].sum() / spec.sum()
 
     check(high_band(bright) > high_band(x) * 2, "Pocket high harmonics")
-    for asset in ("registers", "pocket-orbit", "tin-and-taps"):
+    for asset in ("registers", "pocket-orbit", "tin-and-taps", "pocket-relay"):
         song = compile_score(
             json.loads((ROOT / "assets" / (asset + ".json")).read_text(encoding="utf8"))
         )
         validate_midi(midi_file(song), song)
+        if asset == "pocket-relay":
+            check(len(song.parts[1].strokes) == 64, "64 steps")
+            audio, layers = mix(song, stems=True)
+            check(
+                len(audio) == SR * 18
+                and np.allclose(audio, sum(layers))
+                and np.max(np.abs(audio)) <= 0.80001,
+                "Relay mix",
+            )
+            check(
+                np.max(np.abs(layers[0][: SR // 3])) == 0
+                and np.max(np.abs(layers[1][: SR // 3])) > 0.02,
+                "Synth first",
+            )
         if asset == "tin-and-taps":
             duo, stems = mix(song, stems=True)
             check([p.voice for p in song.parts] == ["classic", "blip"], "Duet parts")
@@ -159,7 +256,7 @@ def main(folder):
         "8>7.5" in (folder / "check.tabs.txt").read_text(encoding="utf8"), "Tab export"
     )
     print(
-        "PASS - examples, six synth voices, polyphony, MIDI timing, WAV, MP3, tabs and stem sum"
+        "PASS - examples, seven synth voices, polyphony, MIDI timing, WAV, MP3, tabs and stem sum"
     )
 
 
