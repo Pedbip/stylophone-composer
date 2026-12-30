@@ -12,6 +12,19 @@
 }
 ```
 
+## Bright Pink
+
+[Bright Pink](../assets/bright-pink.json) pairs the StyloPoly Pink speaker blend with a calibrated local `cross` bank. It sets a short tip transient, vibrato, tuning, separate EQ curves and a 3.5 ms synth attack with a 16 ms release. For the same sound, use the same Decent Sampler archive and synth bank. The score contains no private recordings or paths.
+
+To enable the local default, save `~/.config/stylophone-composer/bright-pink.json` with two absolute paths. For example, use `{"stylopoly":"/path/StyloPoly-DecentSampler-2.2.0.zip","samples":"/path/to/cross-bank"}`. On Windows use forward slashes or escaped backslashes. Keep this file outside the project. Only configure banks you can use.
+
+```sh
+python compose.py --out output/bright-pink --mp3 --stems
+python compose.py --score output/song.json --out output/song --mp3
+```
+
+With this profile, omitting the score plays the 18-second arrangement. In new scores the default applies to stylus tracks without a `tone` and cross tracks without a `sample`. It preserves written controls, pitches and timing. Use `lead` for the original high register. An explicit instrument keeps its settings. Solo or duet renders load only the requested libraries. Pass `--preset score` to bypass the profile. Explicit library flags also bypass automatic defaults unless combined with `--preset bright-pink`. Without a profile, use `--preset bright-pink --stylopoly PATH_TO_ZIP --samples BANK_FOLDER` for a single render. A different synth bank changes the sound.
+
 ## Generate samples
 
 [Freehand](../assets/freehand.json) uses the [included library](../assets/generated/bank.json) with no external files. Set `"tone":"generated"` on a stylus track or `"sample":"generated"` on a synth track. The library contains all 20 contacts in each of three stylus registers, 36 chromatic cross notes (C2–B4), and 13 roots spaced three semitones apart for each of six more synths. The nearest root plays between notes. The built-in selection takes precedence over a local folder.

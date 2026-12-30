@@ -17,7 +17,7 @@ import stylopoly
 from circuit import rc
 from harmony import NAMES, QUALITIES, frequency, name, pitch, stylus_path, voicing
 from score import KEYS, LOW, SR, compile_score, index
-from stylo import ROOT, midi_file, render, tabs
+from stylo import PINK_SCORE, ROOT, bright_pink, midi_file, render, tabs
 from synth import mix
 
 
@@ -450,7 +450,35 @@ def verify_generated():
     )
 
 
+def verify_pink():
+    expected = json.loads(PINK_SCORE.read_text(encoding="utf8"))
+    score = {key: expected[key] for key in ("bpm", "seconds")}
+    score["tracks"] = [
+        {key: track[key] for key in ("name", "voice", "bars")}
+        for track in expected["tracks"]
+    ]
+    check(bright_pink(score) == (True, True) and score == expected, "Pink defaults")
+    check(bright_pink(score) == (True, True) and score == expected, "Pink recall")
+    lead = {"voice": "lead", "gain": 0.3, "bars": [[[0, 5, 1]]]}
+    check(bright_pink(lead) == (True, False) and lead["gain"] == 0.3, "Lead defaults")
+    compile_score(lead)
+    mono = {"output": "speaker", "bars": [[[0, 3, 1]]]}
+    bright_pink(mono)
+    check(compile_score(mono).parts[0].pan == 0, "Mono keeps centered pan")
+    cross = {"voice": "cross", "bars": [[[0, "A2", 1]]]}
+    duet = {"stylophone": cross, "bars": [{"chord": "Am"}]}
+    check(bright_pink(duet) == (False, True) and "echo" not in duet, "Cross duet")
+    compile_score(cross)
+    explicit = {"voice": "classic", "tone": "generated", "bars": [[[0, 1, 1]]]}
+    check(
+        bright_pink(explicit) == (False, False) and "eq" not in explicit,
+        "Explicit tone",
+    )
+    print("PASS - Bright Pink score, solos, duet and explicit choices")
+
+
 def main(folder):
+    verify_pink()
     verify_generated()
     verify_s1()
     verify_recordings()

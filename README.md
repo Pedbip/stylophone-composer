@@ -4,18 +4,13 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 > Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
 
-## Make your own samples
+## Bright Pink
 
-[Play Freehand](previews/freehand.mp3) · [Editable score](skills/stylophone-composer/assets/freehand.json) · [Sample generator guide](skills/stylophone-composer/references/samples.md#generate-samples)
+[Editable arrangement](skills/stylophone-composer/assets/bright-pink.json) · [Set up the local default](skills/stylophone-composer/references/samples.md#bright-pink)
 
-The skill includes 174 original 24-bit samples covering three Stylophone registers and seven synth voices. Freehand uses only this library. Select `tone: generated` for the stylus and `sample: generated` for a synth. Adjust the tip impact with `contact` and shape each track with `eq`. No additional download or paid plugin is required.
+Bright Pink pairs a StyloPoly Pink lead with a calibrated cross synth, short stylus impacts and separate EQ for each instrument. With the local profile configured, run `python compose.py --out output/bright-pink --mp3 --stems` to play the arrangement. New scores can use the same sound by specifying `lead` and `cross` with no tone or sample override. The StyloPoly archive and private synth bank stay on the owner's computer.
 
-After setup, try the built-in arrangement or edit a copy of the [recipe](skills/stylophone-composer/assets/generated/recipe.json) to generate individual notes or an entire bank offline.
-
-```sh
-python compose.py --score skills/stylophone-composer/assets/freehand.json --out output/freehand --mp3 --stems
-python compose.py --make-bank skills/stylophone-composer/assets/generated/recipe.json --out ../Samples/Freehand
-```
+The [sample generator](skills/stylophone-composer/references/samples.md#generate-samples) and 174 included synthesized samples remain available for designing original instruments offline.
 
 ## Hear the recorded instruments
 

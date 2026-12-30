@@ -170,9 +170,63 @@ def render(data, base, mp3=False, stems=False, bank=None, clock=None, seconds=No
     )
 
 
+PINK_SCORE = ROOT / "assets/bright-pink.json"
+PINK_CONFIG = Path.home() / ".config/stylophone-composer/bright-pink.json"
+
+
+def bright_pink(data):
+    """Fill unwritten parts of the sound without changing pitches or timing."""
+    sty = data.get("stylophone", data)
+    if not isinstance(sty, dict) or ensemble.is_harp(sty):
+        return False, False
+    preset = json.loads(PINK_SCORE.read_text(encoding="utf8"))
+    lead, cross = preset["tracks"]
+    use_zip = use_bank = applied = False
+    for track in ensemble.tracks(sty):
+        voice = track.get("voice", "classic")
+        if voice in LOW:
+            defaults, field = lead, "tone"
+        elif voice == "cross":
+            defaults, field = cross, "sample"
+        else:
+            continue
+        if field not in track:
+            for key, value in defaults.items():
+                if key == "pan" and sty.get("output", "studio") != "studio":
+                    continue
+                if key not in ("name", "voice", "bars"):
+                    track.setdefault(key, value)
+            applied = True
+        use_zip |= track.get("tone") in stylopoly.TONES
+        use_bank |= voice == "cross" and track.get("sample") == "bank"
+    if applied:
+        for key in ("output", "echo", "drift", "rate"):
+            sty.setdefault(key, preset[key])
+    return use_zip, use_bank
+
+
+def local_defaults(data, args):
+    use_zip, use_bank = bright_pink(data)
+    if not (use_zip or use_bank):
+        return
+    config = {}
+    if PINK_CONFIG.is_file():
+        config = json.loads(PINK_CONFIG.read_text(encoding="utf-8-sig"))
+        if not isinstance(config, dict):
+            raise ValueError("Expected a Bright Pink configuration object")
+    for key, needed in (("stylopoly", use_zip), ("samples", use_bank)):
+        if needed and not getattr(args, key):
+            path = config.get(key)
+            if not isinstance(path, str) or not Path(path).expanduser().is_absolute():
+                raise ValueError(
+                    f"Bright Pink requires --{key} or an absolute {key} path in {PINK_CONFIG}"
+                )
+            setattr(args, key, Path(path).expanduser())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    group = parser.add_mutually_exclusive_group(required=True)
+    group = parser.add_mutually_exclusive_group()
     group.add_argument("--score", type=Path)
     group.add_argument(
         "--make-bank", type=Path, help="Generate a sample bank from a JSON recipe"
@@ -184,6 +238,11 @@ def main():
         "--tables",
         action="store_true",
         help="Write keyboard, MIDI, field, chord, circuit and pitch-class tables",
+    )
+    parser.add_argument(
+        "--preset",
+        choices=["bright-pink", "score"],
+        help="Use the calibrated pair or bypass local defaults",
     )
     parser.add_argument(
         "--out",
@@ -216,6 +275,19 @@ def main():
     options.add_argument("--solo", choices=["stylophone", "omnichord"])
     options.add_argument("--export-omnichord", action="store_true")
     args = parser.parse_args()
+    pink = args.preset == "bright-pink" or (
+        args.preset is None
+        and not (args.s1_sf2 or args.samples or args.stylopoly)
+        and PINK_CONFIG.is_file()
+    )
+    if not (args.score or args.tables or args.demo or args.make_bank):
+        if not pink:
+            parser.error(
+                "Select --score, --preset bright-pink, --make-bank, --demo or --tables"
+            )
+        args.score = PINK_SCORE
+    if args.preset and not args.score:
+        parser.error("--preset applies only to music scores")
     joint = (
         args.omnichord_dir or args.omnichord_score or args.solo or args.export_omnichord
     )
@@ -241,6 +313,8 @@ def main():
             data = json.loads(args.score.read_text(encoding="utf-8-sig"))
             if not isinstance(data, dict):
                 raise ValueError("Expected a JSON score object")
+            if pink:
+                local_defaults(data, args)
             bank = samples.load(args.samples) if args.samples else {}
             if args.s1_sf2:
                 bank.update(s1.load(args.s1_sf2))
