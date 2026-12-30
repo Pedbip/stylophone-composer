@@ -5,6 +5,8 @@ description: Generate original samples and render Stylophone, synth and Omnichor
 
 # Stylophone Composer
 
+Read [instrument controls](references/controls.md) before composing or answering equipment questions. Identify the exact model and playback source, distinguish panel functions from renderer controls, and check the linked manuals for unfamiliar settings. For Omnichord features consult the installed companion's matching panel, memory and rhythm guides. Do not infer a hardware preset from a mixed recording.
+
 Write an editable score for the scene. Use [Bright Pink](assets/bright-pink.json) as the default for Stylophone and synth music when the local Bright Pink profile is configured. Use its StyloPoly Pink lead and calibrated cross synth together or alone. Keep the EQ, contact attack, tuning and levels when replacing the bars. For a new score with the local profile, set the voices to `lead` and `cross` and omit `tone` and `sample` to apply these settings automatically. Render one version unless alternatives are requested. See [Bright Pink setup](references/samples.md#bright-pink) for library requirements and overrides. If a configured file is missing, report it and preserve the requested sound. On systems without this profile use the included generated bank when an independent instrument is wanted.
 
 To create a new single note or multisample, follow [Generate samples](references/samples.md#generate-samples). Edit a copy of the [recipe](assets/generated/recipe.json), run `--make-bank recipe.json --out NEW_FOLDER`, audition with `--samples NEW_FOLDER` and `tone: bank` or `sample: bank`, then keep the recipe, bank and score together. Generate directly from oscillators and noise. Keep existing banks intact. Save private banks outside the repository.

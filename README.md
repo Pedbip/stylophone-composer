@@ -4,6 +4,8 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 > Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
 
+[Instrument controls and limits](skills/stylophone-composer/references/controls.md) covers the S-1, StyloPoly, synth controls and the OM-84 panel.
+
 ## Bright Pink
 
 [Editable arrangement](skills/stylophone-composer/assets/bright-pink.json) · [Set up the local default](skills/stylophone-composer/references/samples.md#bright-pink)

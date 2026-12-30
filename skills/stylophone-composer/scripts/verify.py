@@ -14,10 +14,19 @@ import s1
 import samples
 import soundfile as sf
 import stylopoly
-from circuit import rc
-from harmony import NAMES, QUALITIES, frequency, name, pitch, stylus_path, voicing
+from circuit import rc, vintage_table
+from harmony import (
+    NAMES,
+    QUALITIES,
+    frequency,
+    name,
+    pitch,
+    stylus_path,
+    tables,
+    voicing,
+)
 from score import KEYS, LOW, SR, compile_score, index
-from stylo import PINK_SCORE, ROOT, bright_pink, midi_file, render, tabs
+from stylo import PINK_SCORE, ROOT, bright_pink, midi_file, render, table, tabs
 from synth import mix
 
 
@@ -43,6 +52,57 @@ def validate_midi(mid, song):
             not held and ons == sum(len(s.points) for s in song.parts[i].strokes),
             "Contact count",
         )
+
+
+def verify_references():
+    with TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        table(folder / "keyboard.csv")
+        tables(folder)
+        vintage_table(folder / "vintage.csv", KEYS)
+        for filename in ("keyboard", "midi", "chords", "sets", "field", "vintage"):
+            document = ROOT / "references" / (filename + ".csv")
+            generated = folder / document.name
+            check(
+                document.read_text(encoding="utf8")
+                == generated.read_text(encoding="utf8"),
+                f"Update {document.name}",
+            )
+    print("PASS - all six instrument tables match the renderer")
+
+
+def verify_panel(omni):
+    # Exercise the companion's score API without requiring private recordings.
+    keys = ("C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+    buttons = ("M", "m", "7", "M7", "m7", "Mm", "Mm7")
+    base = dict(model="om84", calibration="stock", bpm=108)
+    bars = [{"chord": [key, button]} for key in keys for button in buttons]
+    ev, _ = omni.arrange(dict(base, mode="manual", bars=bars))
+    check(len(set(ev.buttons.values())) == 84, "OM-84 panel combinations")
+    for style in (
+        "rock1",
+        "rock2",
+        "disco",
+        "latin",
+        "country",
+        "march",
+        "tango",
+        "blues",
+        "swing",
+        "waltz",
+    ):
+        meter = {"blues": "6/8", "swing": "6/8", "waltz": 3}.get(style, 4)
+        ev, _ = omni.arrange(
+            dict(
+                base,
+                mode="auto",
+                meter=meter,
+                rhythm=style,
+                bars=[{"chord": "Am"}, {"chord": "G7"}],
+            )
+        )
+        check({"drums", "bass", "chord"} <= {e[0] for e in ev}, f"OM-84 {style}")
+    print("PASS - 84 chord buttons and ten accompaniment rhythms in the OM-84 engine")
 
 
 def verify_pitch_library():
@@ -358,6 +418,9 @@ def verify_duet():
         )
         print("PASS - Omnichord exchange, bar switches, stems and MIDI")
         omni, _ = ensemble.engines(None)
+        if (ensemble.locate() / "tape_timing.py").is_file():
+            check("tape_timing" in sys.modules, "Omnichord local rhythm timing")
+            verify_panel(omni)
         if hasattr(omni, "TempoMap"):
             args.out = path / "change"
             score["omnichord"]["bars"][2]["bpm"] = 120
@@ -478,6 +541,7 @@ def verify_pink():
 
 
 def main(folder):
+    verify_references()
     verify_pink()
     verify_generated()
     verify_s1()

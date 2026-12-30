@@ -1,6 +1,6 @@
 # Playing with Omnichord Composer
 
-Use [Afterglow](../assets/afterglow.json) for a complete example. The first two bars are Omnichord, the next two are Stylophone and synths, then the players join for four bars. The synth chords also supply the harmony for the Omnichord. The blip follows the strumplate.
+For panel buttons, memory and rhythm controls see [instrument controls](controls.md#suzuki-om-84-system-two). Use [Afterglow](../assets/afterglow.json) for a complete example. The first two bars are Omnichord, the next two are Stylophone and synths, then the players join for four bars. The synth chords also supply the harmony for the Omnichord. The blip follows the strumplate.
 
 A Stylophone score needs no companion. For joint audio, install [Omnichord Composer](https://github.com/Pedbip/omnichord-composer) 3.1 or later, or pass `--omnichord-dir PATH` pointing to its trusted checkout or skill directory. The Python interpreter needs the dependencies for both engines. The adapter searches neighboring skills and user installations under Codex and Claude. Only the CLI may select a code directory.
 

@@ -1,6 +1,7 @@
 """Adapter for Omnichord Composer 3.1. The partner owns its panel, MIDI and bus mix."""
 
 import copy
+import importlib
 import inspect
 import json
 import os
@@ -57,6 +58,12 @@ def engines(folder):
             raise ValueError(
                 "Different Omnichord engine already loaded. Use a fresh process."
             )
+        # OM-84 loads tape timing lazily on the first locally calibrated bar.
+        # Resolve it while the selected companion directory is still on sys.path.
+        if (scripts / "tape_timing.py").is_file():
+            timing = importlib.import_module("tape_timing")
+            if Path(timing.__file__).resolve().parent != scripts:
+                raise ValueError("Tape timing belongs to a different Omnichord engine")
         return omni, duet
     finally:
         sys.path.pop(0)
