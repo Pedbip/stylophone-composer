@@ -10,7 +10,7 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 [Codex marketplace](#codex-marketplace) · [Claude Code marketplace](#claude-code-marketplace) · [Skill only](#skill-only) · [First render](#first-render) · [Manual setup](#manual-setup)
 
-Choose **one** installation method. The GitHub repository hosts the `pedbip-stylophone` marketplace. Add it directly to your client. You can use the bundled instruments with Python 3.10+ and Git, without buying a sample library. [Bright Pink](#bright-pink) and [Omnichord](skills/stylophone-composer/references/duets.md) have separate setup steps.
+Choose **one** installation method. The GitHub repository hosts the `pedbip-stylophone` marketplace. Add it directly to your client. You can use the bundled instruments with Python 3.10+ and Git, without buying a sample library. [Bright Pink](#bright-pink) works on first render. Add [Omnichord Composer](skills/stylophone-composer/references/duets.md) only for Omnichord parts.
 
 ### Codex marketplace
 
@@ -58,9 +58,9 @@ Start a new session. A standalone Claude Code skill uses `/stylophone-composer`.
 
 After a marketplace or skill-only install, send this prompt to your agent. The plugin bundles the scripts and instruments. The first render also needs a Python environment.
 
-> Use Stylophone Composer. Create or reuse .venv-stylophone in this project. Install the skill's scripts/requirements.txt there, then run its scripts/stylo.py with --score pointing to its assets/contact-check.json and --out output/check --mp3 --stems. Give me the MP3.
+> Use Stylophone Composer. Create or reuse .venv-stylophone in this project. Install the skill's scripts/requirements.txt there, then run its scripts/stylo.py with --out output/check --mp3 --stems. Give me the MP3.
 
-Open `output/check.mp3`. You should hear the stylus, then the synth, then both together. The installed skill resolves its own files. The `python compose.py` examples below use a repository checkout.
+Open `output/check.mp3`. You should hear an 18-second Bright Pink arrangement with synth and stylus. The installed skill resolves its own files. The `python compose.py` examples below use a repository checkout.
 
 ### Manual setup
 
@@ -97,9 +97,15 @@ claude plugin update stylophone-composer@pedbip-stylophone
 
 ## Bright Pink
 
-[Editable arrangement](skills/stylophone-composer/assets/bright-pink.json) · [Set up the local default](skills/stylophone-composer/references/samples.md#bright-pink)
+[Listen to Bright Pink](previews/bright-pink.mp3) · [Editable arrangement](skills/stylophone-composer/assets/bright-pink.json) · [Calibration and overrides](skills/stylophone-composer/references/samples.md#bright-pink)
 
-Bright Pink pairs a StyloPoly Pink lead with a calibrated cross synth, short stylus impacts and separate EQ for each instrument. With the local profile configured, run `python compose.py --out output/bright-pink --mp3 --stems` to play the arrangement. New scores can use the same sound by specifying `lead` and `cross` with no tone or sample override. The StyloPoly archive and private synth bank stay on the owner's computer.
+Version 1.1 ships with a calibrated Stylophone and cross synth. The default runs offline after Python setup. It uses original synthesized notes and fixed per-key EQ. No private profile, StyloPoly ZIP, SoundFont or extra sample download is needed.
+
+```sh
+python compose.py --out output/bright-pink --mp3 --stems
+```
+
+For a new score use `lead` and `cross` and omit the tone and sample selectors. You can also write `"tone":"bright-pink"` for a stylus or `"sample":"bright-pink"` for the cross synth. The included sound approximates the reference mix. To replay the original recorded setup on a machine with both private libraries, request `--preset local`. Older scores that explicitly request those recordings still need them.
 
 The [sample generator](skills/stylophone-composer/references/samples.md#generate-samples) and 174 included synthesized samples remain available for designing original instruments offline.
 

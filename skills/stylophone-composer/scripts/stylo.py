@@ -174,23 +174,32 @@ PINK_SCORE = ROOT / "assets/bright-pink.json"
 PINK_CONFIG = Path.home() / ".config/stylophone-composer/bright-pink.json"
 
 
-def bright_pink(data):
+def bright_pink(data, local=False):
     """Fill unwritten parts of the sound without changing pitches or timing."""
     sty = data.get("stylophone", data)
     if not isinstance(sty, dict) or ensemble.is_harp(sty):
         return False, False
     preset = json.loads(PINK_SCORE.read_text(encoding="utf8"))
     lead, cross = preset["tracks"]
+    if local:
+        lead["tone"] = "stylopoly-pink"
+        cross["sample"] = "bank"
     use_zip = use_bank = applied = False
     for track in ensemble.tracks(sty):
         voice = track.get("voice", "classic")
         if voice in LOW:
             defaults, field = lead, "tone"
         elif voice == "cross":
+            if "sample" not in track and any(
+                key in track
+                for key in ("mod", "ratio", "cutoff", "detune", "decay", "sustain")
+            ):
+                continue  # Keep explicitly programmed oscillator patches.
             defaults, field = cross, "sample"
         else:
             continue
-        if field not in track:
+        if field not in track or track[field] == "bright-pink":
+            track[field] = defaults[field]
             for key, value in defaults.items():
                 if key == "pan" and sty.get("output", "studio") != "studio":
                     continue
@@ -205,9 +214,9 @@ def bright_pink(data):
     return use_zip, use_bank
 
 
-def local_defaults(data, args):
-    use_zip, use_bank = bright_pink(data)
-    if not (use_zip or use_bank):
+def apply_preset(data, args):
+    use_zip, use_bank = bright_pink(data, local=args.preset == "local")
+    if not ((use_zip and not args.stylopoly) or (use_bank and not args.samples)):
         return
     config = {}
     if PINK_CONFIG.is_file():
@@ -219,7 +228,7 @@ def local_defaults(data, args):
             path = config.get(key)
             if not isinstance(path, str) or not Path(path).expanduser().is_absolute():
                 raise ValueError(
-                    f"Bright Pink requires --{key} or an absolute {key} path in {PINK_CONFIG}"
+                    f"Local recordings require --{key} or an absolute {key} path in {PINK_CONFIG}"
                 )
             setattr(args, key, Path(path).expanduser())
 
@@ -241,8 +250,8 @@ def main():
     )
     parser.add_argument(
         "--preset",
-        choices=["bright-pink", "score"],
-        help="Use the calibrated pair or bypass local defaults",
+        choices=["bright-pink", "local", "score"],
+        help="Use native Bright Pink (default), private reference banks, or only written settings",
     )
     parser.add_argument(
         "--out",
@@ -275,10 +284,11 @@ def main():
     options.add_argument("--solo", choices=["stylophone", "omnichord"])
     options.add_argument("--export-omnichord", action="store_true")
     args = parser.parse_args()
-    pink = args.preset == "bright-pink" or (
-        args.preset is None
-        and not (args.s1_sf2 or args.samples or args.stylopoly)
-        and PINK_CONFIG.is_file()
+    if args.preset == "bright-pink" and args.samples and args.stylopoly:
+        # Compatibility with the former explicit two-library command.
+        args.preset = "local"
+    pink = args.preset in ("bright-pink", "local") or (
+        args.preset is None and not (args.s1_sf2 or args.samples or args.stylopoly)
     )
     if not (args.score or args.tables or args.demo or args.make_bank):
         if not pink:
@@ -314,7 +324,7 @@ def main():
             if not isinstance(data, dict):
                 raise ValueError("Expected a JSON score object")
             if pink:
-                local_defaults(data, args)
+                apply_preset(data, args)
             bank = samples.load(args.samples) if args.samples else {}
             if args.s1_sf2:
                 bank.update(s1.load(args.s1_sf2))

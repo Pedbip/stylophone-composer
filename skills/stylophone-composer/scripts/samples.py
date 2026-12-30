@@ -62,6 +62,39 @@ def generated():
     return load(BANK.parent / "generated")
 
 
+@lru_cache(maxsize=1)
+def pink_controls():
+    return json.loads((BANK.parent / "bright-pink-eq.json").read_text(encoding="utf8"))
+
+
+@lru_cache(maxsize=1)
+def factory_manifest():
+    return json.loads((BANK.parent / "generated/bank.json").read_text(encoding="utf8"))
+
+
+@lru_cache(maxsize=80)
+def pink_note(voice, midi):
+    """Voice an original factory note with fixed per-key speaker EQ."""
+    params = pink_controls()
+    role = "cross" if voice == "cross" else "stylus"
+    level, *db = params[role][str(midi)]
+    # Only the bundled synthetic roots are used, even with a local bank loaded.
+    key = f"{voice}-{midi}"
+    x, hz, loop = read(BANK.parent / "generated", key, factory_manifest()[key])
+    freq = params["hz"]
+    gains = 10 ** (np.array([db[0], *db, db[-1]]) / 20)
+    taps = signal.firwin2(513, [0, *freq, SR / 2], gains, fs=SR)
+    y = signal.oaconvolve(x, taps, mode="same")
+    if role == "stylus":
+        # The separate contact layer supplies the tip attack.
+        t = np.arange(len(y)) / SR
+        y /= 1 + 0.35 * np.exp(-t / 0.025)
+        # A brighter edge under the initial tap fades into the sustained tone.
+        click = signal.firwin(97, [4000, 8100], pass_zero=False, fs=SR)
+        y += 0.63 * signal.oaconvolve(y, click, mode="same") * np.exp(-t / 0.032)
+    return y * 10 ** (level / 20), hz, loop
+
+
 def play(sample, position, ratio):
     x, hz, loop = sample
     if ratio > 1.03:
@@ -89,7 +122,9 @@ def nearest(group, midi):
 def synth(song, part, stroke, count, group):
     ctl = part.controls
     n = stroke.points[0][1]
-    if ctl.get("sample") == "generated":
+    if ctl.get("sample") == "bright-pink":
+        sample = pink_note("cross", min(60, max(41, n)))
+    elif ctl.get("sample") == "generated":
         sample = nearest(generated()[part.voice], n)
     elif ctl.get("sample", "bank") == "bank":
         if not group:
@@ -144,7 +179,9 @@ def stylus(song, part, stroke, count, rng, group=None):
             # The source has one recording per MIDI pitch. Preserve the unit's tuning.
             x = s1.play(group[midi], pos * (song.a4 / 440))
         else:
-            if tone == "generated":
+            if tone == "bright-pink":
+                sample = pink_note(part.voice, midi)
+            elif tone == "generated":
                 sample = nearest(generated()[part.voice], midi)
             elif tone == "bank":
                 if not group:

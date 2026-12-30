@@ -1,6 +1,8 @@
 """Run deterministic keyboard, synth, arrangement, export and mix checks."""
 
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,6 +27,7 @@ from harmony import (
     tables,
     voicing,
 )
+from scipy.signal import welch
 from score import KEYS, LOW, SR, compile_score, index
 from stylo import PINK_SCORE, ROOT, bright_pink, midi_file, render, table, tabs
 from synth import mix
@@ -520,24 +523,81 @@ def verify_pink():
         {key: track[key] for key in ("name", "voice", "bars")}
         for track in expected["tracks"]
     ]
-    check(bright_pink(score) == (True, True) and score == expected, "Pink defaults")
-    check(bright_pink(score) == (True, True) and score == expected, "Pink recall")
+    check(bright_pink(score) == (False, False) and score == expected, "Pink defaults")
+    check(bright_pink(score) == (False, False) and score == expected, "Pink recall")
     lead = {"voice": "lead", "gain": 0.3, "bars": [[[0, 5, 1]]]}
-    check(bright_pink(lead) == (True, False) and lead["gain"] == 0.3, "Lead defaults")
+    check(
+        bright_pink(lead) == (False, False)
+        and lead["gain"] == 0.3
+        and lead["tone"] == "bright-pink",
+        "Lead defaults",
+    )
     compile_score(lead)
     mono = {"output": "speaker", "bars": [[[0, 3, 1]]]}
     bright_pink(mono)
     check(compile_score(mono).parts[0].pan == 0, "Mono keeps centered pan")
     cross = {"voice": "cross", "bars": [[[0, "A2", 1]]]}
     duet = {"stylophone": cross, "bars": [{"chord": "Am"}]}
-    check(bright_pink(duet) == (False, True) and "echo" not in duet, "Cross duet")
+    check(
+        bright_pink(duet) == (False, False)
+        and "echo" not in duet
+        and cross["sample"] == "bright-pink",
+        "Cross duet",
+    )
     compile_score(cross)
     explicit = {"voice": "classic", "tone": "generated", "bars": [[[0, 1, 1]]]}
     check(
         bright_pink(explicit) == (False, False) and "eq" not in explicit,
         "Explicit tone",
     )
-    print("PASS - Bright Pink score, solos, duet and explicit choices")
+    oscillator = {"voice": "cross", "mod": 0.4, "bars": [[[0, "A2", 1]]]}
+    bright_pink(oscillator)
+    check("sample" not in oscillator, "Explicit oscillator")
+    check(bright_pink(score, local=True) == (True, True), "Opt-in private banks")
+    for voice, lo in {**LOW, "cross": 41}.items():
+        for midi in range(lo, lo + 20):
+            x, hz, loop = samples.pink_note(voice, midi)
+            check(
+                hz == frequency(midi)
+                and loop
+                and np.isfinite(x).all()
+                and np.std(x) > 0.01,
+                "Voiced native root",
+            )
+    # Exercise the real entry point with no developer home, then a broken profile.
+    with TemporaryDirectory() as tmp:
+        home = Path(tmp)
+        env = dict(os.environ, HOME=tmp, USERPROFILE=tmp)
+        cmd = [sys.executable, "-B", str(ROOT / "scripts/stylo.py")]
+        for run in ("fresh", "profile"):
+            if run == "profile":
+                cfg = home / ".config/stylophone-composer/bright-pink.json"
+                cfg.parent.mkdir(parents=True, exist_ok=True)
+                cfg.write_text("invalid profile", encoding="utf8")
+            subprocess.run(
+                [*cmd, "--out", run, "--stems"], cwd=tmp, env=env, check=True
+            )
+        for suffix in (".wav", ".take-01-lead.wav", ".take-02-cross.wav"):
+            check(
+                (home / ("fresh" + suffix)).read_bytes()
+                == (home / ("profile" + suffix)).read_bytes(),
+                "Native profile independence",
+            )
+        master, rate = sf.read(home / "fresh.wav")
+        check(
+            rate == SR and master.shape == (18 * SR, 2) and np.max(abs(master)) < 0.81,
+            "Native master",
+        )
+        y = master.mean(axis=1)
+        f, e = welch(y, SR, nperseg=4096)
+        check(
+            1240 < np.average(f, weights=e) < 1310
+            and 0.069 < e[f > 4000].sum() / e.sum() < 0.078,
+            "Native brightness",
+        )
+    print(
+        "PASS - native Bright Pink, 60 contacts, 20 synth roots, isolated CLI and private opt-in"
+    )
 
 
 def main(folder):

@@ -14,16 +14,23 @@
 
 ## Bright Pink
 
-[Bright Pink](../assets/bright-pink.json) pairs the StyloPoly Pink speaker blend with a calibrated local `cross` bank. It sets a short tip transient, vibrato, tuning, separate EQ curves and a 3.5 ms synth attack with a 16 ms release. For the same sound, use the same Decent Sampler archive and synth bank. The score contains no private recordings or paths.
+The default [Bright Pink score](../assets/bright-pink.json) runs with the installed skill alone. The source notes come from the [original generated bank](../assets/generated/recipe.json). The [EQ table](../assets/bright-pink-eq.json) contains fixed gains in dB, with one row per pitch and instrument. The first value sets level and the rest shape the frequency bands listed under `hz`. The player applies these settings to the included FLACs on demand. Generation requires no analysis of external recordings and no personal profile. The timbre is a synthesized approximation of the recorded reference.
 
-To enable the local default, save `~/.config/stylophone-composer/bright-pink.json` with two absolute paths. For example, use `{"stylopoly":"/path/StyloPoly-DecentSampler-2.2.0.zip","samples":"/path/to/cross-bank"}`. On Windows use forward slashes or escaped backslashes. Keep this file outside the project. Only configure banks you can use.
+- **Stylus.** The three registers cover 60 contacts with 44 distinct MIDI pitches, 45–88. The sound includes a short bright attack, contact transient, trim, vibrato and track EQ. Choose `lead` for the high register.
+- **Synth.** The cross patch uses 20 chromatic roots, F2–C4 (MIDI 41–60), and transposes the end roots outside this span. The default attack is 3.5 ms and the release is 16 ms.
+- **New scores.** Unspecified stylus tones and cross samples use Bright Pink. Explicit choices take priority. Setting oscillator parameters such as `mod` or `cutoff` on a cross track without a sample selects synthesis. Use `--preset score` for the written score alone. Omnichord parts still require the companion engine.
+- **Portable scores.** Use `tone: bright-pink` on a stylus and `sample: bright-pink` on cross. The expanded duet retains these identifiers. The sample selector `generated` accesses the original factory bank without the Bright Pink EQ.
 
 ```sh
 python compose.py --out output/bright-pink --mp3 --stems
 python compose.py --score output/song.json --out output/song --mp3
 ```
 
-With this profile, omitting the score plays the 18-second arrangement. In new scores the default applies to stylus tracks without a `tone` and cross tracks without a `sample`. It preserves written controls, pitches and timing. Use `lead` for the original high register. An explicit instrument keeps its settings. Solo or duet renders load only the requested libraries. Pass `--preset score` to bypass the profile. Explicit library flags also bypass automatic defaults unless combined with `--preset bright-pink`. Without a profile, use `--preset bright-pink --stylopoly PATH_TO_ZIP --samples BANK_FOLDER` for a single render. A different synth bank changes the sound.
+### Optional private reference
+
+The former development setup is opt-in. To compare on a machine with both original libraries, run `python compose.py --preset local --stylopoly PATH_TO_ZIP --samples BANK_FOLDER --out output/reference --mp3 --stems`. It uses the StyloPoly Pink speaker blend and a private cross bank. A different bank changes the sound.
+
+For repeat private renders the two absolute paths may be saved in `~/.config/stylophone-composer/bright-pink.json` as `{"stylopoly":"/path/StyloPoly-DecentSampler-2.2.0.zip","samples":"/path/to/cross-bank"}`. Then use `--preset local`. The native default ignores this file. Scores that explicitly select `stylopoly-pink` or cross `sample: bank` still request local files. To migrate those scores, change the two selectors to `bright-pink` and keep the performance data. Explicit library flags bypass the automatic preset unless a preset is selected. Supplying both flags with `--preset bright-pink` preserves the previous private command.
 
 ## Generate samples
 

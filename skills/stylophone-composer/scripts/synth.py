@@ -202,6 +202,7 @@ def take(song, part, rng, length, bank=None):
     )
     sampled = part.voice in PATCHES and (bool(group) or "sample" in part.controls)
     recorded = tone in (
+        "bright-pink",
         "generated",
         "sampled",
         "sampled-pink",

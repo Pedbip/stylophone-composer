@@ -6,9 +6,9 @@
   "drift": 2,
   "tracks": [
     {
-      "name": "StyloPoly",
+      "name": "Bright Pink",
       "voice": "lead",
-      "tone": "stylopoly-pink",
+      "tone": "bright-pink",
       "gain": 0.6713552082192402,
       "pan": -0.1,
       "bars": [
@@ -754,7 +754,7 @@
       ],
       "attack": 0.0035,
       "release": 0.016,
-      "sample": "bank",
+      "sample": "bright-pink",
       "eq": [
         [
           115,

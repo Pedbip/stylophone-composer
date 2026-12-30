@@ -183,7 +183,10 @@ def part(track, meter, n):
             + (" ratio mod decay sustain" if voice == "cross" else ""),
         )
         if "sample" in track:
+            if track["sample"] == "bright-pink" and voice != "cross":
+                raise ValueError("Use the Bright Pink sample with voice cross")
             if track["sample"] not in (
+                "bright-pink",
                 "bank",
                 "generated",
                 "brute-bass",
@@ -228,13 +231,14 @@ def part(track, meter, n):
             "vintage",
             "sampled",
             "sampled-pink",
+            "bright-pink",
             "generated",
             "bank",
             *s1.TONES,
             *stylopoly.TONES,
         ):
             raise ValueError(
-                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink, generated, bank, vintage, s1-pure, s1-vibrato, s1-speaker, s1-both or stylopoly-1 through stylopoly-3 or stylopoly-pink"
+                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink, bright-pink, generated, bank, vintage, s1-pure, s1-vibrato, s1-speaker, s1-both or stylopoly-1 through stylopoly-3 or stylopoly-pink"
             )
         controls["tone"] = tone
         base = bottom(voice, tone)
