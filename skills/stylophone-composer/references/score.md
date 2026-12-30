@@ -33,6 +33,7 @@ A seven-second cue with a white-row slide, a pad chord and a bass answer follows
 
 For `voice` choose `bass`, `classic` (default) or `lead`. Write each stroke as `[beat, key, duration, level, vibrato]`. The last two are optional. Level is 0.001–1 (default 0.8). Vibrato is peak depth in cents (0–100, default track `vibrato` or 0). Global `rate` is 1–12 Hz (default 7). `drift` is 0–20 cents (default 1.8). Set drift and vibrato to zero for tuning checks.
 
+- `tone` defaults to `standard` for compatibility. Use `pocket` for a bright, grainy small-speaker sound with more bite on high notes and brief early reflections in stereo. It replaces the stylus output filter and works alongside synth tracks. For the compact duet see [Tin and Taps](../assets/tin-and-taps.json).
 - Use printed numbers like `7.5` or absolute note strings like `"Ab4"`. See [keyboard.csv](keyboard.csv). Changing register shifts numbered notes by an octave. An absolute pitch stays fixed and must fit the new range. Write strokes in order. Only one contact sounds at a time per stylus.
 - Substitute `{"from":8,"to":5,"over":0.35}` for a key to visit all chromatic contacts. Add `"via":"white"` for an integer-only path. Travel uses part of the total duration, with the rest spent on the target. A slide keeps one continuous gate. Separate events rearticulate the notes.
 
@@ -42,11 +43,14 @@ Use `[beat, pitch, duration, level]` with the same level default. Pitch is a not
 
 | voice | sound | cutoff Hz | attack s | release s | detune cents |
 |---|---|---:|---:|---:|---:|
+| `blip` | percussive synth with a fast downward pitch sweep and a hollow click | 9500 | 0.0015 | 0.052 | 7 |
 | `sub` | sine bass with decaying upper harmonics | 760 | 0.008 | 0.09 | 0 |
 | `pad` | wide paired saws with chorus | 1700 | 0.32 | 1.1 | 8 |
 | `arp` | pulsed saw sequence | 3600 | 0.004 | 0.16 | 4 |
 | `pluck` | short FM bell | 4800 | 0.003 | 0.35 | 3 |
 | `saw` | saturated twin saw lead | 3200 | 0.03 | 0.22 | 6 |
+
+For `blip`, try short events of 0.12–0.25 beats, separated irregularly. Use two or three quick hits in a gap, then leave the next few beats open. The pitch sweep, noise and FM attack are synthesized in audio. MIDI records the target note.
 
 Override `cutoff` (60–16000), `attack` (0.001–4), `release` (0.01–5) and `detune` (0–40) per synth. Detune offsets the saw pair, the FM modulator or the second harmonic of the bass. For `arp`, `step` is the interval in beats (0.0625–4, default 0.5) and `gate` is the sounding fraction (0.1–1, default 0.65). Try `[0,["A3","E4","C5","G5"],4,0.65]`.
 

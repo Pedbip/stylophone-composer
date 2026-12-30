@@ -4,6 +4,12 @@ Write original music for **Stylophone and synths** with Codex, Claude Code or an
 
 > Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
 
+## Listen to Tin and Taps
+
+[Play the 18-second duet](previews/tin-and-taps.mp3) · [Score](skills/stylophone-composer/assets/tin-and-taps.json) · [Tabs](previews/tin-and-taps.tabs.txt) · [MIDI](previews/tin-and-taps.mid)
+
+This is the starting sound for new cues. A bright Stylophone carries the phrase while a second player answers with short synth hits. Listen for the flurry of clicks at eight seconds. The score uses `tone: pocket` on the Stylophone and `voice: blip` on the other track.
+
 ## Listen to Pocket Orbit
 
 [Play the 30-second MP3](https://raw.githubusercontent.com/Pedbip/stylophone-composer/main/previews/pocket-orbit.mp3) · [Download the interactive listening guide](https://github.com/Pedbip/stylophone-composer/raw/refs/heads/main/docs/listening-guide.html) · [Open the score](skills/stylophone-composer/assets/pocket-orbit.json) · [MIDI](previews/pocket-orbit.mid) · [Numbered tabs](previews/pocket-orbit.tabs.txt)
@@ -38,17 +44,19 @@ To reproduce the previews from the terminal, run these commands from the reposit
 
 ```sh
 python compose.py --score skills/stylophone-composer/assets/pocket-orbit.json --out output/pocket-orbit --mp3 --stems
+python compose.py --score skills/stylophone-composer/assets/tin-and-taps.json --out output/tin-and-taps --mp3 --stems
 python compose.py --demo --out output/registers --mp3
 python compose.py --tables --out output
 ```
 
-The first command writes a **48 kHz, 24-bit stereo WAV** and five aligned WAV tracks with effects, plus an MP3, type 1 MIDI and a text tablature. Import the five tracks into your editor at time zero and unity gain. Use MIDI to change notes or replace sounds in a DAW. The third command writes the [contact chart](skills/stylophone-composer/references/keyboard.csv).
+The first command writes a **48 kHz, 24-bit stereo WAV** and five aligned WAV tracks with effects, plus an MP3, type 1 MIDI and a text tablature. Import the five tracks into your editor at time zero and unity gain. Use MIDI to change notes or replace sounds in a DAW. The fourth command writes the [contact chart](skills/stylophone-composer/references/keyboard.csv).
 
 ## Choose the parts
 
 | Part | JSON voice | How to use it |
 |---|---|---|
 | Stylophone | `bass`, `classic`, `lead` | One stylus per track. Tap numbered contacts or slide across them. |
+| Percussive synth | `blip` | Play short, hollow replies with a downward pitch sweep. |
 | Synth bass | `sub` | Anchor the harmony with a clean low fundamental. |
 | Synth pad | `pad` | Sustain chords with gentle detuning and stereo chorus. |
 | Arpeggiator | `arp` | Cycle through pitches in the order written. Set the step and gate. |

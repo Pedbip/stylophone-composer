@@ -8,6 +8,7 @@ KEYS = (1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, 10.5, 11, 1
 LOW = {"bass": 45, "classic": 57, "lead": 69}
 # General MIDI fallback, low-pass Hz, attack seconds, release seconds, detune cents
 PATCHES = {
+    "blip": (115, 9500, 0.0015, 0.052, 7),
     "sub": (38, 760, 0.008, 0.09, 0),
     "pad": (89, 1700, 0.32, 1.1, 8),
     "arp": (81, 3600, 0.004, 0.16, 4),
@@ -198,7 +199,11 @@ def part(track, meter, n):
             controls["step"] = number(track.get("step", 0.5), "step", 0.0625, 4)
             controls["gate"] = number(track.get("gate", 0.65), "gate", 0.1, 1)
     else:
-        fields(track, common + "vibrato")
+        fields(track, common + "vibrato tone")
+        tone = track.get("tone", "standard")
+        if tone not in ("standard", "pocket"):
+            raise ValueError("Stylus tone must be standard or pocket")
+        controls["tone"] = tone
     controls["send"] = number(
         track.get("send", 0 if voice == "sub" else 1), "send", 0, 1
     )
@@ -264,7 +269,7 @@ def part(track, meter, n):
 def compile_score(data):
     fields(
         data,
-        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan vibrato bars send cutoff attack release detune step gate",
+        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan vibrato tone bars send cutoff attack release detune step gate",
     )
     meter = data.get("meter", 4)
     if type(meter) is not int or not 1 <= meter <= 12:
@@ -284,6 +289,7 @@ def compile_score(data):
             "gain",
             "pan",
             "vibrato",
+            "tone",
             "bars",
             "send",
             "cutoff",

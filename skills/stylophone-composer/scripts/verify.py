@@ -90,11 +90,27 @@ def main(folder):
     print(
         "PASS - 60 contacts, audio tuning, mono recall, vibrato, speaker, slides and invalid scores"
     )
-    for asset in ("registers", "pocket-orbit"):
+    bright, _ = mix(compile_score({**solo, "tone": "pocket"}))
+
+    def high_band(y):
+        spec = np.abs(np.fft.rfft(y)) ** 2
+        return spec[np.fft.rfftfreq(len(y), 1 / SR) > 4000].sum() / spec.sum()
+
+    check(high_band(bright) > high_band(x) * 2, "Pocket high harmonics")
+    for asset in ("registers", "pocket-orbit", "tin-and-taps"):
         song = compile_score(
             json.loads((ROOT / "assets" / (asset + ".json")).read_text(encoding="utf8"))
         )
         validate_midi(midi_file(song), song)
+        if asset == "tin-and-taps":
+            duo, stems = mix(song, stems=True)
+            check([p.voice for p in song.parts] == ["classic", "blip"], "Duet parts")
+            check(len(duo) == 18 * SR and np.allclose(duo, sum(stems)), "Duet mix")
+            check(
+                np.max(np.abs(stems[1])) > 0.03
+                and np.max(np.abs(stems[1][: SR // 5])) == 0,
+                "Delayed synth response",
+            )
     score = {
         "bpm": 120,
         "meter": 3,
@@ -143,7 +159,7 @@ def main(folder):
         "8>7.5" in (folder / "check.tabs.txt").read_text(encoding="utf8"), "Tab export"
     )
     print(
-        "PASS - examples, five synth voices, polyphony, MIDI timing, WAV, MP3, tabs and stem sum"
+        "PASS - examples, six synth voices, polyphony, MIDI timing, WAV, MP3, tabs and stem sum"
     )
 
 

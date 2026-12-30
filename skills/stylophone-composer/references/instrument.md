@@ -14,6 +14,8 @@ This model places A3 at contact 1 in the middle register. Check contact 8 agains
 
 ## What is modeled
 
-The synthesis uses an asymmetric pulse and a band-limited ramp with light saturation at 2× sample rate. A short transient marks the stylus landing. A slide keeps oscillator phase continuous and changes pitch in steps. The two paths approximate a sweep along the lower row or a deliberate visit to every semitone. For a physical performance, very fast chromatic crossings can be difficult.
+The standard synthesis uses an asymmetric pulse and a band-limited ramp with light saturation at 2× sample rate. A short transient marks the stylus landing. A slide keeps oscillator phase continuous and changes pitch in steps. The two paths approximate a sweep along the lower row or a deliberate visit to every semitone. For a physical performance, very fast chromatic crossings can be difficult.
+
+The optional `pocket` tone emphasizes the sawtooth reset, adds brief contact noise and weights the upper register. Short stereo reflections suggest a close microphone. Use it with the `blip` patch for the effect of a second player interjecting with short, pitched electronic percussion. Both parts are synthesized from scratch.
 
 [Simon Inns measured a vintage instrument](https://www.waitingforfriday.com/?p=334) with a relaxation oscillator, vibrato near 7 Hz and different speaker and line paths. That work informed the design. The exact waveform, filter curves, tuning anchor, attack, vibrato depth and drift are software choices. The model uses no factory samples or measurements from a particular S-1. Chords, layered takes, synth patches, echo, variable levels and per-stroke vibrato depth are production features. To match an individual unit, compare isolated dry notes recorded from it with the same register and tuning here.

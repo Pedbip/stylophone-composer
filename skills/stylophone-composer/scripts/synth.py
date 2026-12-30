@@ -21,7 +21,7 @@ def ramp(phase, delta):
     return wave
 
 
-def oscillator(stroke, song, rng, samples):
+def oscillator(stroke, song, rng, samples, tone):
     count = samples * OS
     t = np.arange(count) / RATE
     freq = np.empty(count)
@@ -51,12 +51,22 @@ def oscillator(stroke, song, rng, samples):
     saw = ramp(phase, delta)
     pulse = (saw - ramp((phase + 0.36) % 1, delta)) * 0.5
     raw = 0.62 * pulse + 0.48 * saw + 0.10 * (saw * saw - 1 / 3)
-    raw += 0.025 * rng.standard_normal(count) * np.exp(-t / 0.002)
+    if tone == "pocket":
+        # Sharper reset edge and brief stylus contact noise.
+        raw = 0.76 * saw + 0.16 * pulse + 0.28 * (saw * saw - 1 / 3)
+        raw += 0.10 * rng.standard_normal(count) * np.exp(-t / 0.004)
+        raw *= np.clip((freq / 480) ** 0.89, 0.58, 1.42)
+    else:
+        raw += 0.025 * rng.standard_normal(count) * np.exp(-t / 0.002)
     attack = -np.expm1(-t / 0.0023)
     end = (stroke.end - stroke.start) * song.beat
     env = attack * np.exp(-np.maximum(t - end, 0) / 0.009)
     # Mild drive at twice the delivery rate.
-    sound = np.tanh(1.65 * raw) * env * (0.90 + 0.1 * np.exp(-t / 0.038))
+    sound = (
+        np.tanh((0.86 if tone == "pocket" else 1.65) * raw)
+        * env
+        * (0.90 + 0.1 * np.exp(-t / 0.038))
+    )
     return signal.resample_poly(sound, 1, OS) * stroke.level
 
 
@@ -74,7 +84,14 @@ def synth_note(song, part, stroke, rng, count):
     )
     phase = hz * t
     spread = 2 ** (ctl["detune"] / 1200)
-    if voice == "sub":
+    if voice == "blip":
+        # Pitch falls into a short hollow tone, with a click on the front.
+        sweep = phase + 0.52 * hz * 0.009 * (-np.expm1(-t / 0.009))
+        mod = 3.6 * np.exp(-t / 0.027) * np.sin(2 * np.pi * phase * spread * 1.5)
+        raw = np.sin(2 * np.pi * sweep + mod) * np.exp(-t / 0.045)
+        raw += 0.42 * rng.standard_normal(count) * np.exp(-t / 0.005)
+        raw = np.tanh(raw * 1.8)
+    elif voice == "sub":
         # Keep the fundamental stable and let brighter harmonics decay first.
         cycle = 2 * np.pi * (phase + 0.055 * (1 - np.exp(-t / 0.018)))
         raw = (
@@ -114,13 +131,24 @@ def take(song, part, rng, length):
         if part.voice in PATCHES:
             mono[a:b] += synth_note(song, part, stroke, rng, b - a)
         else:
-            mono[a:b] += oscillator(stroke, song, rng, b - a)
+            mono[a:b] += oscillator(stroke, song, rng, b - a, part.controls["tone"])
     if part.voice in PATCHES:
         mono = signal.sosfilt(
             signal.butter(
                 2, [24, part.controls["cutoff"]], "bandpass", fs=SR, output="sos"
             ),
             mono,
+        )
+    elif part.controls["tone"] == "pocket":
+        # Small speaker coloration, usable inside a stereo mix.
+        mono = signal.sosfilt(
+            signal.butter(2, [370, 12400], "bandpass", fs=SR, output="sos"), mono
+        )
+        mono = np.tanh(1.15 * mono)
+        mono += 0.42 * signal.lfilter(*signal.iirpeak(615, 2.35, fs=SR), mono)
+        mono += 1.12 * signal.lfilter(*signal.iirpeak(5250, 1.5, fs=SR), mono)
+        mono = signal.sosfilt(
+            signal.butter(2, 240, "highpass", fs=SR, output="sos"), mono
         )
     elif song.output == "speaker":
         mono = signal.sosfilt(
@@ -137,6 +165,18 @@ def take(song, part, rng, length):
         return mono
     angle = (part.pan + 1) * np.pi / 4
     stereo = mono[:, None] * [math.cos(angle), math.sin(angle)]
+    if part.controls.get("tone") == "pocket":
+        # Early reflections approximate a nearby microphone.
+        for ms, channel, amount in [
+            (5.7, 0, 0.23),
+            (8.9, 1, 0.27),
+            (14.8, 1, -0.16),
+            (17.9, 0, 0.14),
+            (23.5, 1, 0.11),
+            (28.2, 0, 0.1),
+        ]:
+            lag = round(ms * SR / 1000)
+            stereo[lag:, channel] += amount * stereo[:-lag, channel]
     if part.voice == "pad":
         # Opposite-polarity side signal keeps the dry center intact in mono.
         time = np.arange(length)
