@@ -1,0 +1,872 @@
+{
+  "bass-45": {
+    "midi": 45,
+    "hz": 110.0,
+    "loop": true
+  },
+  "bass-46": {
+    "midi": 46,
+    "hz": 116.54094037952248,
+    "loop": true
+  },
+  "bass-47": {
+    "midi": 47,
+    "hz": 123.47082531403103,
+    "loop": true
+  },
+  "bass-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": true
+  },
+  "bass-49": {
+    "midi": 49,
+    "hz": 138.59131548843604,
+    "loop": true
+  },
+  "bass-50": {
+    "midi": 50,
+    "hz": 146.8323839587038,
+    "loop": true
+  },
+  "bass-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": true
+  },
+  "bass-52": {
+    "midi": 52,
+    "hz": 164.81377845643496,
+    "loop": true
+  },
+  "bass-53": {
+    "midi": 53,
+    "hz": 174.61411571650194,
+    "loop": true
+  },
+  "bass-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": true
+  },
+  "bass-55": {
+    "midi": 55,
+    "hz": 195.99771799087463,
+    "loop": true
+  },
+  "bass-56": {
+    "midi": 56,
+    "hz": 207.65234878997256,
+    "loop": true
+  },
+  "bass-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": true
+  },
+  "bass-58": {
+    "midi": 58,
+    "hz": 233.08188075904496,
+    "loop": true
+  },
+  "bass-59": {
+    "midi": 59,
+    "hz": 246.94165062806206,
+    "loop": true
+  },
+  "bass-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": true
+  },
+  "bass-61": {
+    "midi": 61,
+    "hz": 277.1826309768721,
+    "loop": true
+  },
+  "bass-62": {
+    "midi": 62,
+    "hz": 293.6647679174076,
+    "loop": true
+  },
+  "bass-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": true
+  },
+  "bass-64": {
+    "midi": 64,
+    "hz": 329.6275569128699,
+    "loop": true
+  },
+  "classic-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": true
+  },
+  "classic-58": {
+    "midi": 58,
+    "hz": 233.08188075904496,
+    "loop": true
+  },
+  "classic-59": {
+    "midi": 59,
+    "hz": 246.94165062806206,
+    "loop": true
+  },
+  "classic-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": true
+  },
+  "classic-61": {
+    "midi": 61,
+    "hz": 277.1826309768721,
+    "loop": true
+  },
+  "classic-62": {
+    "midi": 62,
+    "hz": 293.6647679174076,
+    "loop": true
+  },
+  "classic-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": true
+  },
+  "classic-64": {
+    "midi": 64,
+    "hz": 329.6275569128699,
+    "loop": true
+  },
+  "classic-65": {
+    "midi": 65,
+    "hz": 349.2282314330039,
+    "loop": true
+  },
+  "classic-66": {
+    "midi": 66,
+    "hz": 369.9944227116344,
+    "loop": true
+  },
+  "classic-67": {
+    "midi": 67,
+    "hz": 391.99543598174927,
+    "loop": true
+  },
+  "classic-68": {
+    "midi": 68,
+    "hz": 415.3046975799451,
+    "loop": true
+  },
+  "classic-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": true
+  },
+  "classic-70": {
+    "midi": 70,
+    "hz": 466.1637615180899,
+    "loop": true
+  },
+  "classic-71": {
+    "midi": 71,
+    "hz": 493.8833012561241,
+    "loop": true
+  },
+  "classic-72": {
+    "midi": 72,
+    "hz": 523.2511306011972,
+    "loop": true
+  },
+  "classic-73": {
+    "midi": 73,
+    "hz": 554.3652619537442,
+    "loop": true
+  },
+  "classic-74": {
+    "midi": 74,
+    "hz": 587.3295358348151,
+    "loop": true
+  },
+  "classic-75": {
+    "midi": 75,
+    "hz": 622.2539674441618,
+    "loop": true
+  },
+  "classic-76": {
+    "midi": 76,
+    "hz": 659.2551138257398,
+    "loop": true
+  },
+  "lead-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": true
+  },
+  "lead-70": {
+    "midi": 70,
+    "hz": 466.1637615180899,
+    "loop": true
+  },
+  "lead-71": {
+    "midi": 71,
+    "hz": 493.8833012561241,
+    "loop": true
+  },
+  "lead-72": {
+    "midi": 72,
+    "hz": 523.2511306011972,
+    "loop": true
+  },
+  "lead-73": {
+    "midi": 73,
+    "hz": 554.3652619537442,
+    "loop": true
+  },
+  "lead-74": {
+    "midi": 74,
+    "hz": 587.3295358348151,
+    "loop": true
+  },
+  "lead-75": {
+    "midi": 75,
+    "hz": 622.2539674441618,
+    "loop": true
+  },
+  "lead-76": {
+    "midi": 76,
+    "hz": 659.2551138257398,
+    "loop": true
+  },
+  "lead-77": {
+    "midi": 77,
+    "hz": 698.4564628660078,
+    "loop": true
+  },
+  "lead-78": {
+    "midi": 78,
+    "hz": 739.9888454232688,
+    "loop": true
+  },
+  "lead-79": {
+    "midi": 79,
+    "hz": 783.9908719634985,
+    "loop": true
+  },
+  "lead-80": {
+    "midi": 80,
+    "hz": 830.6093951598903,
+    "loop": true
+  },
+  "lead-81": {
+    "midi": 81,
+    "hz": 880.0,
+    "loop": true
+  },
+  "lead-82": {
+    "midi": 82,
+    "hz": 932.3275230361799,
+    "loop": true
+  },
+  "lead-83": {
+    "midi": 83,
+    "hz": 987.7666025122483,
+    "loop": true
+  },
+  "lead-84": {
+    "midi": 84,
+    "hz": 1046.5022612023945,
+    "loop": true
+  },
+  "lead-85": {
+    "midi": 85,
+    "hz": 1108.7305239074883,
+    "loop": true
+  },
+  "lead-86": {
+    "midi": 86,
+    "hz": 1174.6590716696303,
+    "loop": true
+  },
+  "lead-87": {
+    "midi": 87,
+    "hz": 1244.5079348883237,
+    "loop": true
+  },
+  "lead-88": {
+    "midi": 88,
+    "hz": 1318.5102276514797,
+    "loop": true
+  },
+  "cross-36": {
+    "midi": 36,
+    "hz": 65.40639132514966,
+    "loop": true
+  },
+  "cross-37": {
+    "midi": 37,
+    "hz": 69.29565774421802,
+    "loop": true
+  },
+  "cross-38": {
+    "midi": 38,
+    "hz": 73.41619197935188,
+    "loop": true
+  },
+  "cross-39": {
+    "midi": 39,
+    "hz": 77.78174593052023,
+    "loop": true
+  },
+  "cross-40": {
+    "midi": 40,
+    "hz": 82.4068892282175,
+    "loop": true
+  },
+  "cross-41": {
+    "midi": 41,
+    "hz": 87.30705785825097,
+    "loop": true
+  },
+  "cross-42": {
+    "midi": 42,
+    "hz": 92.4986056779086,
+    "loop": true
+  },
+  "cross-43": {
+    "midi": 43,
+    "hz": 97.99885899543733,
+    "loop": true
+  },
+  "cross-44": {
+    "midi": 44,
+    "hz": 103.82617439498628,
+    "loop": true
+  },
+  "cross-45": {
+    "midi": 45,
+    "hz": 110.0,
+    "loop": true
+  },
+  "cross-46": {
+    "midi": 46,
+    "hz": 116.54094037952248,
+    "loop": true
+  },
+  "cross-47": {
+    "midi": 47,
+    "hz": 123.47082531403103,
+    "loop": true
+  },
+  "cross-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": true
+  },
+  "cross-49": {
+    "midi": 49,
+    "hz": 138.59131548843604,
+    "loop": true
+  },
+  "cross-50": {
+    "midi": 50,
+    "hz": 146.8323839587038,
+    "loop": true
+  },
+  "cross-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": true
+  },
+  "cross-52": {
+    "midi": 52,
+    "hz": 164.81377845643496,
+    "loop": true
+  },
+  "cross-53": {
+    "midi": 53,
+    "hz": 174.61411571650194,
+    "loop": true
+  },
+  "cross-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": true
+  },
+  "cross-55": {
+    "midi": 55,
+    "hz": 195.99771799087463,
+    "loop": true
+  },
+  "cross-56": {
+    "midi": 56,
+    "hz": 207.65234878997256,
+    "loop": true
+  },
+  "cross-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": true
+  },
+  "cross-58": {
+    "midi": 58,
+    "hz": 233.08188075904496,
+    "loop": true
+  },
+  "cross-59": {
+    "midi": 59,
+    "hz": 246.94165062806206,
+    "loop": true
+  },
+  "cross-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": true
+  },
+  "cross-61": {
+    "midi": 61,
+    "hz": 277.1826309768721,
+    "loop": true
+  },
+  "cross-62": {
+    "midi": 62,
+    "hz": 293.6647679174076,
+    "loop": true
+  },
+  "cross-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": true
+  },
+  "cross-64": {
+    "midi": 64,
+    "hz": 329.6275569128699,
+    "loop": true
+  },
+  "cross-65": {
+    "midi": 65,
+    "hz": 349.2282314330039,
+    "loop": true
+  },
+  "cross-66": {
+    "midi": 66,
+    "hz": 369.9944227116344,
+    "loop": true
+  },
+  "cross-67": {
+    "midi": 67,
+    "hz": 391.99543598174927,
+    "loop": true
+  },
+  "cross-68": {
+    "midi": 68,
+    "hz": 415.3046975799451,
+    "loop": true
+  },
+  "cross-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": true
+  },
+  "cross-70": {
+    "midi": 70,
+    "hz": 466.1637615180899,
+    "loop": true
+  },
+  "cross-71": {
+    "midi": 71,
+    "hz": 493.8833012561241,
+    "loop": true
+  },
+  "sub-24": {
+    "midi": 24,
+    "hz": 32.70319566257483,
+    "loop": true
+  },
+  "sub-27": {
+    "midi": 27,
+    "hz": 38.890872965260115,
+    "loop": true
+  },
+  "sub-30": {
+    "midi": 30,
+    "hz": 46.2493028389543,
+    "loop": true
+  },
+  "sub-33": {
+    "midi": 33,
+    "hz": 55.0,
+    "loop": true
+  },
+  "sub-36": {
+    "midi": 36,
+    "hz": 65.40639132514966,
+    "loop": true
+  },
+  "sub-39": {
+    "midi": 39,
+    "hz": 77.78174593052023,
+    "loop": true
+  },
+  "sub-42": {
+    "midi": 42,
+    "hz": 92.4986056779086,
+    "loop": true
+  },
+  "sub-45": {
+    "midi": 45,
+    "hz": 110.0,
+    "loop": true
+  },
+  "sub-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": true
+  },
+  "sub-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": true
+  },
+  "sub-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": true
+  },
+  "sub-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": true
+  },
+  "sub-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": true
+  },
+  "arp-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": false
+  },
+  "arp-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": false
+  },
+  "arp-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": false
+  },
+  "arp-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": false
+  },
+  "arp-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": false
+  },
+  "arp-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": false
+  },
+  "arp-66": {
+    "midi": 66,
+    "hz": 369.9944227116344,
+    "loop": false
+  },
+  "arp-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": false
+  },
+  "arp-72": {
+    "midi": 72,
+    "hz": 523.2511306011972,
+    "loop": false
+  },
+  "arp-75": {
+    "midi": 75,
+    "hz": 622.2539674441618,
+    "loop": false
+  },
+  "arp-78": {
+    "midi": 78,
+    "hz": 739.9888454232688,
+    "loop": false
+  },
+  "arp-81": {
+    "midi": 81,
+    "hz": 880.0,
+    "loop": false
+  },
+  "arp-84": {
+    "midi": 84,
+    "hz": 1046.5022612023945,
+    "loop": false
+  },
+  "saw-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": true
+  },
+  "saw-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": true
+  },
+  "saw-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": true
+  },
+  "saw-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": true
+  },
+  "saw-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": true
+  },
+  "saw-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": true
+  },
+  "saw-66": {
+    "midi": 66,
+    "hz": 369.9944227116344,
+    "loop": true
+  },
+  "saw-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": true
+  },
+  "saw-72": {
+    "midi": 72,
+    "hz": 523.2511306011972,
+    "loop": true
+  },
+  "saw-75": {
+    "midi": 75,
+    "hz": 622.2539674441618,
+    "loop": true
+  },
+  "saw-78": {
+    "midi": 78,
+    "hz": 739.9888454232688,
+    "loop": true
+  },
+  "saw-81": {
+    "midi": 81,
+    "hz": 880.0,
+    "loop": true
+  },
+  "saw-84": {
+    "midi": 84,
+    "hz": 1046.5022612023945,
+    "loop": true
+  },
+  "pad-36": {
+    "midi": 36,
+    "hz": 65.40639132514966,
+    "loop": true
+  },
+  "pad-39": {
+    "midi": 39,
+    "hz": 77.78174593052023,
+    "loop": true
+  },
+  "pad-42": {
+    "midi": 42,
+    "hz": 92.4986056779086,
+    "loop": true
+  },
+  "pad-45": {
+    "midi": 45,
+    "hz": 110.0,
+    "loop": true
+  },
+  "pad-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": true
+  },
+  "pad-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": true
+  },
+  "pad-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": true
+  },
+  "pad-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": true
+  },
+  "pad-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": true
+  },
+  "pad-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": true
+  },
+  "pad-66": {
+    "midi": 66,
+    "hz": 369.9944227116344,
+    "loop": true
+  },
+  "pad-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": true
+  },
+  "pad-72": {
+    "midi": 72,
+    "hz": 523.2511306011972,
+    "loop": true
+  },
+  "blip-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": false
+  },
+  "blip-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": false
+  },
+  "blip-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": false
+  },
+  "blip-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": false
+  },
+  "blip-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": false
+  },
+  "blip-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": false
+  },
+  "blip-66": {
+    "midi": 66,
+    "hz": 369.9944227116344,
+    "loop": false
+  },
+  "blip-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": false
+  },
+  "blip-72": {
+    "midi": 72,
+    "hz": 523.2511306011972,
+    "loop": false
+  },
+  "blip-75": {
+    "midi": 75,
+    "hz": 622.2539674441618,
+    "loop": false
+  },
+  "blip-78": {
+    "midi": 78,
+    "hz": 739.9888454232688,
+    "loop": false
+  },
+  "blip-81": {
+    "midi": 81,
+    "hz": 880.0,
+    "loop": false
+  },
+  "blip-84": {
+    "midi": 84,
+    "hz": 1046.5022612023945,
+    "loop": false
+  },
+  "pluck-48": {
+    "midi": 48,
+    "hz": 130.8127826502993,
+    "loop": false
+  },
+  "pluck-51": {
+    "midi": 51,
+    "hz": 155.56349186104046,
+    "loop": false
+  },
+  "pluck-54": {
+    "midi": 54,
+    "hz": 184.9972113558172,
+    "loop": false
+  },
+  "pluck-57": {
+    "midi": 57,
+    "hz": 220.0,
+    "loop": false
+  },
+  "pluck-60": {
+    "midi": 60,
+    "hz": 261.6255653005986,
+    "loop": false
+  },
+  "pluck-63": {
+    "midi": 63,
+    "hz": 311.1269837220809,
+    "loop": false
+  },
+  "pluck-66": {
+    "midi": 66,
+    "hz": 369.9944227116344,
+    "loop": false
+  },
+  "pluck-69": {
+    "midi": 69,
+    "hz": 440.0,
+    "loop": false
+  },
+  "pluck-72": {
+    "midi": 72,
+    "hz": 523.2511306011972,
+    "loop": false
+  },
+  "pluck-75": {
+    "midi": 75,
+    "hz": 622.2539674441618,
+    "loop": false
+  },
+  "pluck-78": {
+    "midi": 78,
+    "hz": 739.9888454232688,
+    "loop": false
+  },
+  "pluck-81": {
+    "midi": 81,
+    "hz": 880.0,
+    "loop": false
+  },
+  "pluck-84": {
+    "midi": 84,
+    "hz": 1046.5022612023945,
+    "loop": false
+  }
+}

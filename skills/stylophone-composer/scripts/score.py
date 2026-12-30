@@ -173,7 +173,7 @@ def part(track, meter, n):
     if voice not in (*LOW, *PATCHES):
         raise ValueError("Unknown voice. Choose " + ", ".join((*LOW, *PATCHES)))
     controls = {}
-    common = "name voice gain pan bars send "
+    common = "name voice gain pan bars send eq "
     if voice in PATCHES:
         fields(
             track,
@@ -185,6 +185,7 @@ def part(track, meter, n):
         if "sample" in track:
             if track["sample"] not in (
                 "bank",
+                "generated",
                 "brute-bass",
                 "brute-blip",
                 "volca-bass",
@@ -216,7 +217,8 @@ def part(track, meter, n):
             controls["step"] = number(track.get("step", 0.5), "step", 0.0625, 4)
             controls["gate"] = number(track.get("gate", 0.65), "gate", 0.1, 1)
     else:
-        fields(track, common + "vibrato tone trim")
+        fields(track, common + "vibrato tone trim contact")
+        controls["contact"] = number(track.get("contact", 0), "contact", 0, 1)
         controls["trim"] = number(track.get("trim", 0), "trim", -100, 100)
         tone = track.get("tone", "standard")
         if tone not in (
@@ -226,15 +228,30 @@ def part(track, meter, n):
             "vintage",
             "sampled",
             "sampled-pink",
+            "generated",
             "bank",
             *s1.TONES,
             *stylopoly.TONES,
         ):
             raise ValueError(
-                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink, bank, vintage, s1-pure, s1-vibrato, s1-speaker, s1-both or stylopoly-1 through stylopoly-3 or stylopoly-pink"
+                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink, generated, bank, vintage, s1-pure, s1-vibrato, s1-speaker, s1-both or stylopoly-1 through stylopoly-3 or stylopoly-pink"
             )
         controls["tone"] = tone
         base = bottom(voice, tone)
+    bands = track.get("eq", [])
+    if not isinstance(bands, list) or len(bands) > 8:
+        raise ValueError("eq must be a list of up to eight [Hz, dB, Q] bands")
+    controls["eq"] = []
+    for band in bands:
+        if not isinstance(band, list) or len(band) != 3:
+            raise ValueError("Each eq band must be [Hz, dB, Q]")
+        controls["eq"].append(
+            (
+                number(band[0], "eq Hz", 20, 20000),
+                number(band[1], "eq dB", -12, 12),
+                number(band[2], "eq Q", 0.2, 10),
+            )
+        )
     controls["send"] = number(
         track.get("send", 0 if voice == "sub" else 1), "send", 0, 1
     )
@@ -319,7 +336,7 @@ def part(track, meter, n):
 def compile_score(data):
     fields(
         data,
-        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan vibrato tone trim bars send cutoff attack release detune step gate ratio mod decay sustain sample",
+        "bpm meter tail seconds output a4 rate drift seed echo lufs fade tracks name voice gain pan eq vibrato contact tone trim bars send cutoff attack release detune step gate ratio mod decay sustain sample",
     )
     meter = data.get("meter", 4)
     if type(meter) is not int or not 1 <= meter <= 12:
@@ -338,7 +355,9 @@ def compile_score(data):
             "voice",
             "gain",
             "pan",
+            "eq",
             "vibrato",
+            "contact",
             "sample",
             "tone",
             "trim",

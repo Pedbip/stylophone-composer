@@ -42,6 +42,11 @@ For `voice` choose `bass`, `classic` (default) or `lead`. Write each stroke as `
 - Use printed numbers like `7.5` or absolute note strings like `"Ab4"`. See [keyboard.csv](keyboard.csv). Changing register shifts numbered notes by an octave. An absolute pitch stays fixed and must fit the new range. Write strokes in order. Only one contact sounds at a time per stylus.
 - Substitute `{"from":8,"to":5,"over":0.35}` for a key to visit all chromatic contacts. Add `"via":"white"` for an integer-only path. Travel uses part of the total duration, with the rest spent on the target. A slide keeps one continuous gate. Separate events rearticulate the notes.
 
+## Contact and EQ
+
+- Set `contact` on a stylus track from 0 (default) to 1 for an extra tip impact at each stroke. A slide excites it once. Lower it if the sample already has a strong click.
+- Any track accepts `"eq":[[340,-1.5,2],[4600,1.2,1]]`. Each peaking band gives center frequency (20–20000 Hz), gain (−12 to +12 dB) and Q (0.2–10). Higher Q narrows the affected range. Up to eight bands run after tone shaping and before pan and echo. Omit the field for unprocessed playback. These controls affect WAV, MP3 and stems. MIDI keeps the original notes.
+
 ## Synths
 
 Use `[beat, pitch, duration, level]` with the same level default. Pitch accepts names such as `"F#2"`, MIDI numbers 0–127, arrays of pitches and [chord objects](models.md). Chords sound simultaneously except on `arp`, which cycles in written order and resets per event. Use distinct notes in a chord. An arpeggio can revisit a pitch, e.g. `["A3","C4","E4","C4"]`. Different pitches may overlap. End a note before repeating its pitch or use a separate track.

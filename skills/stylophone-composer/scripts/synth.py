@@ -184,13 +184,31 @@ def synth_note(song, part, stroke, rng, count):
     return raw * env * stroke.level
 
 
+def peak_eq(hz, db, q):
+    """Peaking biquad with unity response at DC and Nyquist."""
+    w = 2 * np.pi * hz / SR
+    a = 10 ** (db / 40)
+    alpha = np.sin(w) / (2 * q)
+    mid = -2 * np.cos(w)
+    return np.array(
+        [1 + alpha * a, mid, 1 - alpha * a, 1 + alpha / a, mid, 1 - alpha / a]
+    ) / (1 + alpha / a)
+
+
 def take(song, part, rng, length, bank=None):
     tone = part.controls.get("tone")
     group = (bank or {}).get(
         tone if tone in (*s1.TONES, *stylopoly.TONES) else part.voice
     )
     sampled = part.voice in PATCHES and (bool(group) or "sample" in part.controls)
-    recorded = tone in ("sampled", "sampled-pink", "bank", *s1.TONES, *stylopoly.TONES)
+    recorded = tone in (
+        "generated",
+        "sampled",
+        "sampled-pink",
+        "bank",
+        *s1.TONES,
+        *stylopoly.TONES,
+    )
     mono = np.zeros(length)
     for stroke in part.strokes:
         a = round(stroke.start * song.beat * SR)
@@ -247,6 +265,24 @@ def take(song, part, rng, length, bank=None):
         mono = signal.sosfilt(
             signal.butter(2, [48, 5400], "bandpass", fs=SR, output="sos"), mono
         )
+    if part.controls.get("contact"):
+        # A short broadband tip impact and a damped metal resonance per stroke.
+        # Draw after synthesis to keep sample selection and pitch drift intact.
+        taps = rng
+        t = np.arange(round(0.024 * SR)) / SR
+        env = (1 - np.exp(-t / 0.00032)) * np.exp(-t / 0.0048)
+        for stroke in part.strokes:
+            start = round(stroke.start * song.beat * SR)
+            count = min(len(t), length - start)
+            noise = taps.normal(size=len(t))
+            ring = np.sin(2 * np.pi * t * taps.uniform(4100, 5400))
+            hit = np.tanh(noise * 0.8 + 0.85 * ring)
+            hit = signal.lfilter([0.19, 0.81, 0.19], [1.0], hit)
+            level = part.controls["contact"] * stroke.level * taps.uniform(0.72, 1.0)
+            mono[start : start + count] += level * (env * hit)[:count]
+    filters = [peak_eq(hz, db, q) for hz, db, q in part.controls["eq"] if db]
+    if filters:
+        mono = signal.sosfilt(filters, mono)
     mono *= part.gain
     if song.output != "studio":
         return mono

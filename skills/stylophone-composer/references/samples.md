@@ -12,6 +12,40 @@
 }
 ```
 
+## Generate samples
+
+[Freehand](../assets/freehand.json) uses the [included library](../assets/generated/bank.json) with no external files. Set `"tone":"generated"` on a stylus track or `"sample":"generated"` on a synth track. The library contains all 20 contacts in each of three stylus registers, 36 chromatic cross notes (C2–B4), and 13 roots spaced three semitones apart for each of six more synths. The nearest root plays between notes. The built-in selection takes precedence over a local folder.
+
+To design your own instrument, copy the [factory recipe](../assets/generated/recipe.json) or save this example as `output/recipe.json`. It generates all 20 lead contacts and a single cross note. Set both bounds to the same pitch for any single sample.
+
+```json
+{
+  "seed": 52,
+  "voices": {
+    "lead": {"tilt": 0.4, "even": 0.52, "noise": 0.36, "motion": 2},
+    "cross": {"low": "A2", "high": "A2", "tilt": -0.3}
+  }
+}
+```
+
+```sh
+python compose.py --make-bank output/recipe.json --out ../Samples/MyBank
+python compose.py --score output/my-score.json --samples ../Samples/MyBank --out output/my-take --mp3 --stems
+```
+
+For the second command, copy Freehand to `output/my-score.json` and change the two `generated` selections to `bank`. For wide melodies, extend the single cross note to a range. Use a fresh folder for each design. The builder keeps the recipe, tuning and loop manifest, and mono 48 kHz 24-bit FLAC notes together. No recording, network or plugin is used. Rebuilding with the same recipe and engine repeats the design.
+
+| Field | Meaning |
+|---|---|
+| `seed` | Integer from 0 to 4294967295. Changes phase, motion and noise. |
+| `low`, `high`, `step` | Inclusive MIDI bounds (12–108) or note names. Stay within the stylus register. Default range is the whole register or C2–B4 for synths. Step is 1–12 semitones, default 1. |
+| `tilt` | −6 to +4 dB per octave. Raise for more upper harmonics. |
+| `even` | Even harmonic multiplier from 0 to 2. Zero gives a hollow odd-harmonic sound. |
+| `noise` | Contact noise from 0 to 1, baked into the attack. |
+| `motion` | Slow pitch variation depth from 0 to 15 cents. |
+
+The generator builds a periodic waveform from harmonics below the Nyquist limit, then adds pitch movement and a short transient. Each voice has its own defaults. Blip, arp and pluck play once. The other voices loop. These are original synthesized instruments. The optional recording adapters below still require their respective files.
+
 ## Stylophone
 
 - `sampled` plays the recording for each of the 20 contacts. The source tuning runs from about 198.70 to 595.48 Hz. Playback corrects each contact independently to A3–E5 at A4 = 440 Hz in `classic`. The `bass` and `lead` registers transpose the same recordings by one octave. They are software extensions of one recorded range.

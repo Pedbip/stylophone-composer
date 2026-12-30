@@ -8,6 +8,7 @@ from functools import partial
 from pathlib import Path
 
 import ensemble
+import make_bank
 import mido
 import numpy as np
 import s1
@@ -174,6 +175,9 @@ def main():
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--score", type=Path)
     group.add_argument(
+        "--make-bank", type=Path, help="Generate a sample bank from a JSON recipe"
+    )
+    group.add_argument(
         "--demo", action="store_true", help="Compare three registers, then vibrato"
     )
     group.add_argument(
@@ -185,7 +189,7 @@ def main():
         "--out",
         required=True,
         type=Path,
-        help="File prefix, or a directory for --tables",
+        help="File prefix, or a directory for --tables or --make-bank",
     )
     parser.add_argument("--mp3", action="store_true")
     parser.add_argument(
@@ -218,7 +222,13 @@ def main():
     if not args.score and (joint or args.samples or args.s1_sf2 or args.stylopoly):
         parser.error("Partner and sample options require --score")
     try:
-        if args.tables:
+        if args.make_bank:
+            if args.mp3 or args.stems:
+                parser.error("Bank generation writes individual FLAC files")
+            data = json.loads(args.make_bank.read_text(encoding="utf-8-sig"))
+            count = make_bank.build(data, args.out)
+            print(f"Generated {count} samples in {args.out}")
+        elif args.tables:
             table(args.out / "keyboard.csv")
             tables(args.out)
             vintage_table(args.out / "vintage.csv", KEYS)

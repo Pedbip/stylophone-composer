@@ -4,6 +4,19 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 > Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
 
+## Make your own samples
+
+[Play Freehand](previews/freehand.mp3) · [Editable score](skills/stylophone-composer/assets/freehand.json) · [Sample generator guide](skills/stylophone-composer/references/samples.md#generate-samples)
+
+The skill includes 174 original 24-bit samples covering three Stylophone registers and seven synth voices. Freehand uses only this library. Select `tone: generated` for the stylus and `sample: generated` for a synth. Adjust the tip impact with `contact` and shape each track with `eq`. No additional download or paid plugin is required.
+
+After setup, try the built-in arrangement or edit a copy of the [recipe](skills/stylophone-composer/assets/generated/recipe.json) to generate individual notes or an entire bank offline.
+
+```sh
+python compose.py --score skills/stylophone-composer/assets/freehand.json --out output/freehand --mp3 --stems
+python compose.py --make-bank skills/stylophone-composer/assets/generated/recipe.json --out ../Samples/Freehand
+```
+
 ## Hear the recorded instruments
 
 [Play Contact Check](previews/contact-check.mp3) · [Score](skills/stylophone-composer/assets/contact-check.json) · [Recorded notes and credits](skills/stylophone-composer/references/samples.md)

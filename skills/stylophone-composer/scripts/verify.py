@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import ensemble
+import make_bank
 import mido
 import numpy as np
 import s1
@@ -383,7 +384,74 @@ def verify_duet():
             )
 
 
+def verify_generated():
+    bank = samples.generated()
+    data = json.loads((ROOT / "assets/generated/recipe.json").read_text())
+    jobs = list(make_bank.recipe(data))
+    check(len(jobs) == sum(map(len, bank.values())) == 174, "Generated library")
+    for voice, midi, seed, settings in jobs:
+        x, hz, loop = bank[voice][midi]
+        check(
+            hz == frequency(midi) and loop == (voice not in make_bank.DECAY),
+            "Root and loop",
+        )
+        check(
+            np.max(abs(x - make_bank.generate(voice, midi, seed, settings))) < 2e-6,
+            "Generated sample recall",
+        )
+    with TemporaryDirectory() as tmp:
+        path = Path(tmp) / "test"
+        small = {
+            "seed": 8,
+            "voices": {
+                "cross": {"low": "A2", "high": "A2", "tilt": 2},
+                "lead": {"step": 3},
+            },
+        }
+        check(make_bank.build(small, path) == 8, "Custom sample count")
+        check(set(samples.load(path)["cross"]) == {45}, "Single note generation")
+        try:
+            make_bank.build(small, path)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Replaced an existing bank")
+        for invalid in [
+            {"step": 0},
+            {"noise": 1.1},
+            {"low": 12},
+            {"tilt": float("nan")},
+            {"path": "a"},
+        ]:
+            try:
+                list(make_bank.recipe({"voices": {"lead": invalid}}))
+            except ValueError:
+                continue
+            raise AssertionError(f"Invalid voice recipe {invalid}")
+    score = json.loads((ROOT / "assets/freehand.json").read_text())
+    song = compile_score(score)
+    master, layers = mix(song, stems=True)
+    check(np.allclose(master, sum(layers)), "Generated stems")
+    check(
+        np.array_equal(master, mix(song, bank={"cross": {1: None}})[0]),
+        "Generated bank priority",
+    )
+    for track in score["tracks"]:
+        track.pop("eq")
+        track.pop("contact", None)
+    plain = compile_score(score)
+    check(midi_file(plain).tracks == midi_file(song).tracks, "Effects preserve MIDI")
+    dry = mix(plain)[0]
+    check(not np.array_equal(dry, master), "Audible effects")
+    score["tracks"][0]["eq"] = [[500, 0, 1]]
+    check(np.array_equal(dry, mix(compile_score(score))[0]), "Flat EQ bypass")
+    print(
+        "PASS - 174 generated samples, editable recipes, bank priority, EQ and contact"
+    )
+
+
 def main(folder):
+    verify_generated()
     verify_s1()
     verify_recordings()
     verify_duet()
@@ -420,6 +488,11 @@ def main(folder):
         "Chromatic slide",
     )
     for bad in [
+        dict(solo, eq=[[0, 1, 1]]),
+        dict(solo, eq=[[400, 13, 1]]),
+        dict(solo, eq=[[400, 1, 0]]),
+        dict(solo, eq=[1]),
+        dict(solo, contact=1.01),
         {"bars": [[[0, 2.5, 1]]]},
         {"bars": [[[0, "C7", 1]]]},
         {"bars": [[[0, 3, 1], [0.5, 4, 1]]]},

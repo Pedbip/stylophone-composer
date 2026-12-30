@@ -57,6 +57,11 @@ def bundled(key):
     return read(BANK, key, rows[key])
 
 
+@lru_cache(maxsize=1)
+def generated():
+    return load(BANK.parent / "generated")
+
+
 def play(sample, position, ratio):
     x, hz, loop = sample
     if ratio > 1.03:
@@ -84,7 +89,9 @@ def nearest(group, midi):
 def synth(song, part, stroke, count, group):
     ctl = part.controls
     n = stroke.points[0][1]
-    if ctl.get("sample", "bank") == "bank":
+    if ctl.get("sample") == "generated":
+        sample = nearest(generated()[part.voice], n)
+    elif ctl.get("sample", "bank") == "bank":
         if not group:
             raise ValueError(
                 f"Provide --samples with recordings for {part.voice} to use sample bank"
@@ -137,7 +144,9 @@ def stylus(song, part, stroke, count, rng, group=None):
             # The source has one recording per MIDI pitch. Preserve the unit's tuning.
             x = s1.play(group[midi], pos * (song.a4 / 440))
         else:
-            if tone == "bank":
+            if tone == "generated":
+                sample = nearest(generated()[part.voice], midi)
+            elif tone == "bank":
                 if not group:
                     raise ValueError(
                         f"Provide --samples with recordings for {part.voice} to use tone bank"

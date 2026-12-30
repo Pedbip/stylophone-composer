@@ -1,0 +1,39 @@
+{
+  "seed": 307,
+  "voices": {
+    "bass": {},
+    "classic": {},
+    "lead": {},
+    "cross": {},
+    "sub": {
+      "low": 24,
+      "high": 60,
+      "step": 3
+    },
+    "arp": {
+      "low": 48,
+      "high": 84,
+      "step": 3
+    },
+    "saw": {
+      "low": 48,
+      "high": 84,
+      "step": 3
+    },
+    "pad": {
+      "low": 36,
+      "high": 72,
+      "step": 3
+    },
+    "blip": {
+      "low": 48,
+      "high": 84,
+      "step": 3
+    },
+    "pluck": {
+      "low": 48,
+      "high": 84,
+      "step": 3
+    }
+  }
+}
