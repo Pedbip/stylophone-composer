@@ -1,10 +1,12 @@
 """Adapter for Omnichord Composer 3.1. The partner owns its panel, MIDI and bus mix."""
 
 import copy
+import inspect
 import json
 import os
 import shutil
 import sys
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -89,6 +91,8 @@ def chord_from(name, parts, i, meter):
         )
     bar = matches[0]["bars"][i]
     events = grid(bar, meter) if isinstance(bar, dict) else bar
+    if not isinstance(events, list) or any(not isinstance(e, list) for e in events):
+        raise ValueError(f"Bar {i + 1}: chordFrom needs written events or a step grid")
     chords = [
         e[1]["chord"]
         for e in events
@@ -97,6 +101,13 @@ def chord_from(name, parts, i, meter):
     if len(chords) != 1:
         raise ValueError(f"Bar {i + 1}: supply one named chord at beat zero on {name}")
     return chords[0]
+
+
+def variable(score):
+    return bool(score.get("tempoMap")) or any(
+        isinstance(bar, dict) and ("bpm" in bar or "endBpm" in bar)
+        for bar in score["bars"]
+    )
 
 
 def prepare(source, partner=None):
@@ -162,16 +173,19 @@ def prepare(source, partner=None):
             "Duets require 3/4 or 4/4, 20–300 BPM and integer A4 from 434 to 446 Hz"
         )
     count = len(harp["bars"])
+    if any(not isinstance(t.get("bars", []), list) for t in parts):
+        raise ValueError("Stylophone bars must be an array")
     written = max((len(t.get("bars", [])) for t in parts), default=0)
     if written > count:
         if native:
             raise ValueError("Each Stylophone track must fit the Omnichord bar count")
         harp["bars"].extend(dict(REST) for _ in range(written - count))
         count = written
-    duration = harp.get("seconds", count * meter * 60 / bpm + harp["tail"])
-    if type(duration) not in (int, float) or not 1 <= duration <= 600:
-        raise ValueError("Use a duet duration of 1 to 600 seconds")
-    harp["seconds"] = sty["seconds"] = duration
+    if "seconds" in harp or not variable(harp):
+        duration = harp.get("seconds", count * meter * 60 / bpm + harp["tail"])
+        if type(duration) not in (int, float) or not 1 <= duration <= 600:
+            raise ValueError("Use a duet duration of 1 to 600 seconds")
+        harp["seconds"] = sty["seconds"] = duration
     sty.setdefault("seed", harp.get("seed", 84 if native else 68))
     if players is None:
         players = ["both"] * count
@@ -184,10 +198,13 @@ def prepare(source, partner=None):
             "players needs one of both, omnichord, stylophone or rest per bar"
         )
     for i, (player, bar) in enumerate(zip(players, harp["bars"])):
-        if player in ("stylophone", "rest"):
-            harp["bars"][i] = dict(REST)
-        elif not isinstance(bar, dict):
+        if not isinstance(bar, dict):
             raise ValueError(f"Omnichord bar {i + 1} must be an object")
+        if player in ("stylophone", "rest"):
+            harp["bars"][i] = {
+                **REST,
+                **{k: bar[k] for k in ("bpm", "endBpm") if k in bar},
+            }
         elif "chordFrom" in bar:
             if "chord" in bar:
                 raise ValueError("Choose chord or chordFrom")
@@ -207,7 +224,13 @@ def expand(harp, sty, players, omni, duet):
             # v3.1 predates cross. Its follower only needs to know this is a synth.
             if voice == "cross":
                 track["voice"] = "saw"
-            duet.follow(track, ev, len(players), harp["meter"], harp["bpm"])
+            # 3.3 reads its tempo map from the events. 3.1 takes an explicit BPM.
+            extra = (
+                {"bpm": harp["bpm"]}
+                if "bpm" in inspect.signature(duet.follow).parameters
+                else {}
+            )
+            duet.follow(track, ev, len(players), harp["meter"], **extra)
             track["voice"] = voice
     for track in parts:
         if not isinstance(track.get("bars"), list):
@@ -293,8 +316,35 @@ def run(data, args, render):
             solo = "omnichord"
         elif set(players) <= {"stylophone", "rest"}:
             solo = "stylophone"
-    need_engine = solo != "stylophone" or any("follow" in t for t in tracks(sty))
+    need_engine = (
+        variable(harp)
+        or solo != "stylophone"
+        or any("follow" in t for t in tracks(sty))
+    )
     omni, duet = engines(args.omnichord_dir) if need_engine else (None, None)
+    timing = None
+    if variable(harp):
+        if not hasattr(omni, "TempoMap"):
+            raise ValueError("Tempo changes require Omnichord Composer 3.3 or later")
+        clock = omni.TempoMap(harp)
+        seconds = harp.setdefault(
+            "seconds", clock.at(len(players) * harp["meter"]) + harp["tail"]
+        )
+        if not 1 <= seconds <= 600:
+            raise ValueError("Use a duet duration of 1 to 600 seconds")
+        timing = {
+            "seconds": seconds,
+            "meter": harp["meter"],
+            "bpm": harp["bpm"],
+            "tempoMap": harp.get("tempoMap", []),
+            "bars": [
+                {k: b[k] for k in ("bpm", "endBpm") if k in b} for b in harp["bars"]
+            ],
+        }
+        # Compile on an unwarped beat grid, then retime for audio only.
+        sty["bpm"] = max(clock.rates)
+        sty["seconds"] = min(600, clock.beats(seconds) * 60 / sty["bpm"])
+        render = partial(render, clock=clock, seconds=seconds)
     if solo == "omnichord":
         omni.render(harp, base, args.mp3)
         return
@@ -308,8 +358,13 @@ def run(data, args, render):
         first, second = stage / "omnichord", stage / "stylophone"
         write(stage / "master.omnichord.json", harp)
         write(stage / "master.stylophone.json", sty)
+        portable = dict(sty)
+        if timing:
+            write(stage / "master.stylophone.tempo.json", timing)
+            portable.update(bpm=harp["bpm"], seconds=harp["seconds"])
         write(
-            stage / "master.duet.json", {**harp, "stylophone": sty, "duetMix": settings}
+            stage / "master.duet.json",
+            {**harp, "stylophone": portable, "duetMix": settings},
         )
         omni.render(harp, first)
         render(sty, second, stems=args.stems)

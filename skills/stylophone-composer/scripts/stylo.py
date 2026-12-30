@@ -3,14 +3,17 @@
 import argparse
 import csv
 import json
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
 import ensemble
 import mido
 import numpy as np
+import s1
 import samples
 import soundfile as sf
+import stylopoly
 from circuit import vintage_table
 from harmony import frequency, name, tables
 from score import KEYS, LOW, PATCHES, PPQ, SR, bottom, compile_score
@@ -36,12 +39,14 @@ def contacts(stroke):
         yield beat, midi, end
 
 
-def tabs(song):
+def tabs(song, clock=None):
     rows = [
         f"{song.bpm:g} BPM | {song.meter}/4 | A4 = {song.a4:g} Hz",
         "Bar/beat counts from 1. Lengths in quarter notes. > = slide without lifting.",
         "Time (s)   Bar/beat    Length   Vibrato (cents)   Contacts    [sounding notes]",
     ]
+    if clock is not None:
+        rows[0] = "Variable BPM |" + rows[0].split("|", 1)[1]
     for part in song.parts:
         if part.voice in PATCHES:
             continue
@@ -54,20 +59,25 @@ def tabs(song):
             pitches = " ".join(name(n) for _, n in s.points)
             travel = f" over {s.points[-1][0] - s.start:g}" if len(s.points) > 1 else ""
             rows.append(
-                f"{s.start * song.beat:8.3f}   {pos:10}  {s.end - s.start:6.3f}   {s.vibrato:6g}            {keys}{travel}   [{pitches}]"
+                f"{clock.at(s.start) if clock else s.start * song.beat:8.3f}   {pos:10}  {s.end - s.start:6.3f}   {s.vibrato:6g}            {keys}{travel}   [{pitches}]"
             )
     return "\n".join(rows) + "\n"
 
 
-def midi_file(song):
+def midi_file(song, clock=None, seconds=None):
     mid = mido.MidiFile(type=1, ticks_per_beat=PPQ)
-    clock = mid.add_track("Tempo")
-    clock.append(mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(song.bpm)))
-    clock.append(
-        mido.MetaMessage("time_signature", numerator=song.meter, denominator=4)
-    )
-    final = round(song.seconds / song.beat * PPQ)
-    clock.append(mido.MetaMessage("end_of_track", time=final))
+    conductor = mid.add_track("Tempo")
+    changes = clock.midi_changes(seconds) if clock else [(0, mido.bpm2tempo(song.bpm))]
+    previous = 0
+    for tick, bpm in changes:
+        conductor.append(mido.MetaMessage("set_tempo", tempo=bpm, time=tick - previous))
+        if tick == 0:
+            conductor.append(
+                mido.MetaMessage("time_signature", numerator=song.meter, denominator=4)
+            )
+        previous = tick
+    final = round((clock.beats(seconds) if clock else song.seconds / song.beat) * PPQ)
+    conductor.append(mido.MetaMessage("end_of_track", time=final - previous))
     for channel, part in enumerate(song.parts):
         track = mid.add_track(part.title.encode("latin1", "replace").decode("latin1"))
         track.append(
@@ -112,17 +122,39 @@ def midi_file(song):
     return mid
 
 
-def render(data, base, mp3=False, stems=False, bank=None):
+def retime(song, clock, seconds):
+    def beat(t):
+        return clock.at(t) / song.beat
+
+    def timed(stroke):
+        if clock.at(stroke.end) > seconds + 0.5 / SR:
+            raise ValueError("seconds cuts a Stylophone stroke")
+        return replace(
+            stroke,
+            start=beat(stroke.start),
+            end=beat(stroke.end),
+            points=tuple((beat(t), n) for t, n in stroke.points),
+        )
+
+    return replace(
+        song,
+        seconds=seconds,
+        parts=[replace(p, strokes=[timed(v) for v in p.strokes]) for p in song.parts],
+    )
+
+
+def render(data, base, mp3=False, stems=False, bank=None, clock=None, seconds=None):
     song = compile_score(data)
-    mid = midi_file(song)
-    x, layers = mix(song, stems, bank)
+    mid = midi_file(song, clock, seconds)
+    audio = retime(song, clock, seconds) if clock else song
+    x, layers = mix(audio, stems, bank)
     base = Path(base)
     base.parent.mkdir(parents=True, exist_ok=True)
     dest = str(base)
     sf.write(dest + ".wav", x, SR, subtype="PCM_24")
     mid.save(dest + ".mid")
     if any(p.voice in LOW for p in song.parts):
-        Path(dest + ".tabs.txt").write_text(tabs(song), encoding="utf-8")
+        Path(dest + ".tabs.txt").write_text(tabs(song, clock), encoding="utf-8")
     for i, layer in enumerate(layers, 1):
         sf.write(
             f"{dest}.take-{i:02d}-{song.parts[i - 1].voice}.wav",
@@ -170,6 +202,12 @@ def main():
     parser.add_argument(
         "--omnichord-score", type=Path, help="Pair a separate Omnichord JSON file"
     )
+    parser.add_argument(
+        "--s1-sf2", type=Path, help="Local Stylophone S-1.sf2 by Zotn for s1-* tones"
+    )
+    parser.add_argument(
+        "--stylopoly", type=Path, help="Local StyloPoly Decent Sampler 2.2.0 ZIP"
+    )
     options = parser.add_mutually_exclusive_group()
     options.add_argument("--solo", choices=["stylophone", "omnichord"])
     options.add_argument("--export-omnichord", action="store_true")
@@ -177,7 +215,7 @@ def main():
     joint = (
         args.omnichord_dir or args.omnichord_score or args.solo or args.export_omnichord
     )
-    if not args.score and (joint or args.samples):
+    if not args.score and (joint or args.samples or args.s1_sf2 or args.stylopoly):
         parser.error("Partner and sample options require --score")
     try:
         if args.tables:
@@ -193,9 +231,12 @@ def main():
             data = json.loads(args.score.read_text(encoding="utf-8-sig"))
             if not isinstance(data, dict):
                 raise ValueError("Expected a JSON score object")
-            output = partial(
-                render, bank=samples.load(args.samples) if args.samples else None
-            )
+            bank = samples.load(args.samples) if args.samples else {}
+            if args.s1_sf2:
+                bank.update(s1.load(args.s1_sf2))
+            if args.stylopoly:
+                bank.update(stylopoly.load(args.stylopoly))
+            output = partial(render, bank=bank)
             if (
                 args.omnichord_score
                 or "omnichord" in data

@@ -10,6 +10,10 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 Hear the Stylophone first, a Korg Volca Keys at 2.2 seconds and both together at 4.4 seconds. The skill includes 20 individually tuned Stylophone contacts and six synth recordings from Korg, Arturia and Moog. Set `tone` to `sampled` for the recorded stylus or `sampled-pink` for the extra bite of the speaker model. Select a synth recording with `"sample":"volca-bass"`. You can also load your own Stylophone and synth notes with `--samples`.
 
+### Use your own S-1 library
+
+The [recorded instrument guide](skills/stylophone-composer/references/samples.md) explains how to play the [Stylophone S-1 SoundFont by Zotn](https://www.polyphone.io/en/soundfonts/synthesizers/687-stylophone-s-1-2021-analogue-sound-version) and [StyloPoly by Dehli Musikk](https://www.dehlimusikk.no/en/products/stylopoly/). These optional files stay local. Select `tone: s1-vibrato` with `--s1-sf2` or `tone: stylopoly-pink` with `--stylopoly`. For synth tracks that depend on an external bank, use `sample: bank` with `--samples` to catch missing recordings.
+
 ## Afterglow · Play with Omnichord Composer
 
 [Play Afterglow](previews/afterglow.mp3) · [Score](skills/stylophone-composer/assets/afterglow.json) · [MIDI](previews/afterglow.mid) · [Tabs](previews/afterglow.tabs.txt) · [Duet guide](skills/stylophone-composer/references/duets.md)

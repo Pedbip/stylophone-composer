@@ -6,7 +6,9 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
+import s1
 import soundfile as sf
+import stylopoly
 from harmony import frequency
 from scipy import signal
 from score import LOW, PATCHES, SR, bottom
@@ -28,7 +30,10 @@ def load(folder):
         midi = int(key.split("-")[1])
         if not isinstance(row, dict) or row.get("midi") != midi or not 0 <= midi <= 127:
             raise ValueError(f"Check the root MIDI note of {key}")
-        groups.setdefault(key.split("-")[0], {})[midi] = read(folder, key, row)
+        group = groups.setdefault(key.split("-")[0], {})
+        if midi in group:
+            raise ValueError(f"Duplicate sample root for {key}")
+        group[midi] = read(folder, key, row)
     return groups
 
 
@@ -79,7 +84,14 @@ def nearest(group, midi):
 def synth(song, part, stroke, count, group):
     ctl = part.controls
     n = stroke.points[0][1]
-    sample = bundled(ctl["sample"]) if "sample" in ctl else nearest(group, n)
+    if ctl.get("sample", "bank") == "bank":
+        if not group:
+            raise ValueError(
+                f"Provide --samples with recordings for {part.voice} to use sample bank"
+            )
+        sample = nearest(group, n)
+    else:
+        sample = bundled(ctl["sample"])
     ratio = frequency(n, song.a4) / sample[1]
     t = np.arange(count) / SR
     age = (stroke.end - stroke.start) * song.beat
@@ -113,19 +125,29 @@ def stylus(song, part, stroke, count, rng, group=None):
             if i + 1 < len(stroke.points)
             else count
         )
-        if part.controls["tone"] == "bank":
+        tone = part.controls["tone"]
+        pos = np.cumsum(speed[begin:stop]) - speed[begin]
+        if tone in stylopoly.TONES:
+            x = stylopoly.play(group, midi, pos * (song.a4 / 440), i > 0)
+        elif tone in s1.TONES:
             if not group:
                 raise ValueError(
-                    f"Provide --samples with recordings for {part.voice} to use tone bank"
+                    f"Use --s1-sf2 with Zotn's Stylophone S-1.sf2 for {tone}"
                 )
-            sample = nearest(group, midi)
+            # The source has one recording per MIDI pitch. Preserve the unit's tuning.
+            x = s1.play(group[midi], pos * (song.a4 / 440))
         else:
-            sample = bundled(f"contact-{midi - bottom(part.voice, 'sampled') + 1:02}")
-        ratio = frequency(midi, song.a4) / sample[1]
-        pos = (np.cumsum(speed[begin:stop]) - speed[begin]) * ratio
-        # During a slide, move directly into the sustained tone of the new key.
-        skip = min(round(0.07 * SR), len(sample[0]) // 4) if i else 0
-        x = play(sample, pos + skip, ratio)
+            if tone == "bank":
+                if not group:
+                    raise ValueError(
+                        f"Provide --samples with recordings for {part.voice} to use tone bank"
+                    )
+                sample = nearest(group, midi)
+            else:
+                sample = bundled(f"contact-{midi - bottom(part.voice, tone) + 1:02}")
+            ratio = frequency(midi, song.a4) / sample[1]
+            skip = min(round(0.07 * SR), len(sample[0]) // 4) if i else 0
+            x = play(sample, pos * ratio + skip, ratio)
         fade = min(64, len(x) // 2)
         if fade:
             w = np.sin(np.linspace(0, np.pi / 2, fade)) ** 2
@@ -134,6 +156,13 @@ def stylus(song, part, stroke, count, rng, group=None):
         out[begin:stop] = x
         begin = stop
     age = (stroke.end - stroke.start) * song.beat
+    if part.controls["tone"] == "s1-speaker":
+        # Contact noise excites the case once per stroke, including slides.
+        tap = signal.sosfilt(
+            signal.butter(2, 3400, "highpass", fs=SR, output="sos"),
+            rng.standard_normal(count),
+        )
+        out += 0.28 * tap * np.exp(-t / 0.005)
     if part.controls["tone"] == "sampled-pink":
         # Blend the upper partials of a driven signal into the close speaker model.
         driven = np.tanh(4.6 * signal.resample_poly(out, 2, 1))
@@ -145,4 +174,7 @@ def stylus(song, part, stroke, count, rng, group=None):
         out += 0.13 * rng.standard_normal(count) * np.exp(-t / 0.006)
         out += 0.20 * np.sin(2 * np.pi * 1820 * t) * np.exp(-t / 0.009)
         out *= 0.72 + 0.43 * np.exp(-t / 0.036)
-    return out * stroke.level * np.exp(-np.maximum(0, t - age) / 0.009)
+    out *= np.exp(-np.maximum(0, t - age) / 0.009)
+    if tone in stylopoly.TONES:
+        stylopoly.contact(group, rng, round(age * SR), out)
+    return out * stroke.level

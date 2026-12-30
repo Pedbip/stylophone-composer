@@ -3,6 +3,8 @@
 import math
 from dataclasses import dataclass
 
+import s1
+import stylopoly
 from harmony import name, pitch, stylus_path, voicing
 
 KEYS = (1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 10, 10.5, 11, 11.5, 12)
@@ -182,6 +184,7 @@ def part(track, meter, n):
         )
         if "sample" in track:
             if track["sample"] not in (
+                "bank",
                 "brute-bass",
                 "brute-blip",
                 "volca-bass",
@@ -224,9 +227,11 @@ def part(track, meter, n):
             "sampled",
             "sampled-pink",
             "bank",
+            *s1.TONES,
+            *stylopoly.TONES,
         ):
             raise ValueError(
-                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink, bank or vintage"
+                "Stylus tone must be standard, pocket, pink, sampled, sampled-pink, bank, vintage, s1-pure, s1-vibrato, s1-speaker, s1-both or stylopoly-1 through stylopoly-3 or stylopoly-pink"
             )
         controls["tone"] = tone
         base = bottom(voice, tone)

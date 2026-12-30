@@ -24,6 +24,12 @@ python compose.py --score skills/stylophone-composer/assets/afterglow.json --exp
 
 Use a fresh prefix each time. `--export-omnichord` needs no partner installation. `--solo` keeps the arrangement and normalizes the selected part separately. A written Stylophone solo can play without the companion. Expanding `follow` requires both engines.
 
+## Tempo changes with Omnichord Composer 3.3
+
+For changes inside a duet, put `tempoMap` on the Omnichord score or use `bpm` and `endBpm` in its bars. A muted bar still advances the shared tempo. The adapter keeps MIDI on the original beat grid and converts every stylus contact to wall time before audio synthesis. The shared clock also controls the times in the tabs. A studio echo uses the reference beat duration.
+
+Keep `.stylophone.tempo.json` next to `.stylophone.json` when exporting a variable-tempo arrangement. Reopen the complete `.duet.json` to preserve the tempo changes in either engine. The individual Stylophone JSON uses a constant reference tempo on its own. If the arrangement uses local sample flags, render the duet from Stylophone Composer with those flags.
+
 ## Exchange and mixing
 
 Keep the original score to revise the arrangement. Open `.duet.json` from either skill, or edit `.omnichord.json` and `.stylophone.json` separately. The joint file keeps `duetMix`. The standalone files omit the group gains so either player can open them alone. Rejoining those two files starts with default group gains. These exports use explicit events in place of the routing instructions. From the Omnichord checkout, use `python compose.py --score PATH/song.duet.json --stylophone-dir PATH/stylophone-composer --out output/replay`. Use the same versions, instrument profiles and bank settings for matching audio.

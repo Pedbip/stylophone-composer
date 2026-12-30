@@ -9,8 +9,10 @@ from types import SimpleNamespace
 import ensemble
 import mido
 import numpy as np
+import s1
 import samples
 import soundfile as sf
+import stylopoly
 from circuit import rc
 from harmony import NAMES, QUALITIES, frequency, name, pitch, stylus_path, voicing
 from score import KEYS, LOW, SR, compile_score, index
@@ -122,6 +124,43 @@ def verify_pitch_library():
     )
 
 
+def verify_s1():
+    wave = np.array([0.0, 0.5, 1.0, -0.5, 0.0])
+    pos = np.array([0, 1, 2, 3, 3.5, 4, 4.5, 7, 10], dtype=float)
+    check(
+        np.allclose(
+            s1.play(((wave, 1, 4),), pos), [0, 0.5, 1, -0.5, 0, 0.5, 0.75, 0.5, 0.5]
+        ),
+        "SF2 loop and interpolation",
+    )
+    with TemporaryDirectory() as tmp:
+        f = Path(tmp) / "bad.sf2"
+        f.write_bytes(b"RIFF")
+        try:
+            s1.load(f)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid S-1 SoundFont accepted")
+    for tone in stylopoly.TONES:
+        song = compile_score({"voice": "lead", "tone": tone, "bars": [[[0, 3, 0.45]]]})
+        try:
+            mix(song)
+        except ValueError as e:
+            check("--stylopoly" in str(e), "Missing StyloPoly file hint")
+        else:
+            raise AssertionError("Missing StyloPoly bank accepted")
+    for tone in s1.TONES:
+        song = compile_score({"voice": "lead", "tone": tone, "bars": [[[0, 1, 1]]]})
+        try:
+            mix(song)
+        except ValueError as e:
+            check("--s1-sf2" in str(e), "Missing S-1 file hint")
+        else:
+            raise AssertionError("Missing S-1 file accepted")
+    print("PASS - SoundFont loops, missing files and version validation")
+
+
 def verify_recordings():
     errors = []
     for i, key in enumerate(KEYS):
@@ -175,6 +214,25 @@ def verify_recordings():
             {"voice": "cross", "echo": 0, "bpm": 60, "bars": [[[0, "A3", 1.1]]]}
         )
         x, _ = mix(song, bank=samples.load(path))
+        required = compile_score(
+            {
+                "voice": "cross",
+                "sample": "bank",
+                "echo": 0,
+                "bpm": 60,
+                "bars": [[[0, "A3", 1.1]]],
+            }
+        )
+        check(
+            np.array_equal(mix(required, bank=samples.load(path))[0], x),
+            "Explicit synth bank",
+        )
+        try:
+            mix(required)
+        except ValueError as e:
+            check("--samples" in str(e), "Missing synth recordings hint")
+        else:
+            raise AssertionError("Missing synth bank accepted")
         check(abs(np.fft.rfft(x[2400:50400, 0])).argmax() == 220, "Local synth bank")
         local = {
             "lead-69": {"midi": 69, "hz": 440, "loop": True},
@@ -298,9 +356,35 @@ def verify_duet():
             "Percussion channel reserved",
         )
         print("PASS - Omnichord exchange, bar switches, stems and MIDI")
+        omni, _ = ensemble.engines(None)
+        if hasattr(omni, "TempoMap"):
+            args.out = path / "change"
+            score["omnichord"]["bars"][2]["bpm"] = 120
+            score["omnichord"]["bars"][4]["endBpm"] = 90
+            ensemble.run(score, args, render)
+            midi = mido.MidiFile(path / "change.mid")
+            duration = sf.info(path / "change.wav").duration
+            check(abs(midi.length - duration) < 0.002, "Changing tempo MIDI")
+            check(
+                (path / "change.stylophone.tempo.json").is_file(),
+                "Partner tempo sidecar",
+            )
+            onset = 8 * 60 / score["bpm"]
+            audio = sf.read(path / "change.stylophone.wav")[0]
+            check(
+                abs(audio[: round(onset * SR)]).max() < 1e-6
+                and abs(audio[round(onset * SR) : round((onset + 0.1) * SR)]).max()
+                > 0.005,
+                "Muted bar tempo retained",
+            )
+            check(sum(m.type == "set_tempo" for m in midi.tracks[0]) > 3, "Tempo ramp")
+            print(
+                "PASS - tempo change on a muted Omnichord bar, ramp and conductor track"
+            )
 
 
 def main(folder):
+    verify_s1()
     verify_recordings()
     verify_duet()
     verify_pitch_library()

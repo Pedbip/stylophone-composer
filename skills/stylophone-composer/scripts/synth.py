@@ -4,7 +4,9 @@ import math
 
 import numpy as np
 import pyloudnorm as pyln
+import s1
 import samples as sampler
+import stylopoly
 from circuit import charge, rc, speaker
 from harmony import frequency
 from scipy import signal
@@ -183,9 +185,12 @@ def synth_note(song, part, stroke, rng, count):
 
 
 def take(song, part, rng, length, bank=None):
-    group = (bank or {}).get(part.voice)
+    tone = part.controls.get("tone")
+    group = (bank or {}).get(
+        tone if tone in (*s1.TONES, *stylopoly.TONES) else part.voice
+    )
     sampled = part.voice in PATCHES and (bool(group) or "sample" in part.controls)
-    recorded = part.controls.get("tone") in ("sampled", "sampled-pink", "bank")
+    recorded = tone in ("sampled", "sampled-pink", "bank", *s1.TONES, *stylopoly.TONES)
     mono = np.zeros(length)
     for stroke in part.strokes:
         a = round(stroke.start * song.beat * SR)
@@ -199,7 +204,11 @@ def take(song, part, rng, length, bank=None):
             mono[a:b] += synth_note(song, part, stroke, rng, b - a)
         else:
             mono[a:b] += oscillator(stroke, song, rng, b - a, part)
-    if part.controls.get("tone") == "sampled-pink":
+    if tone in stylopoly.TONES and song.output != "line" and group:
+        mono = stylopoly.speaker(group, mono)
+    elif tone == "s1-speaker":
+        mono = s1.speaker(mono, SR)
+    elif part.controls.get("tone") == "sampled-pink":
         mono = np.tanh(1.2 * speaker(mono, SR, "pink")) / 1.2
     elif sampled or recorded:
         pass  # The recordings already contain their instrument's filter and output path.
