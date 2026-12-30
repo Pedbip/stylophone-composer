@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stylophone Composer"
+  short_description: "Compose Stylophone leads with layered synths and export stems"
+  default_prompt: "Use $stylophone-composer to create a 30-second theme with Stylophone, analog pad, sub bass and a rising synth arpeggio. Export audio, stems, MIDI and tabs."

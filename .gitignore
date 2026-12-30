@@ -1,0 +1,14 @@
+.venv*/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+/output/
+/notes/
+/profile.json
+/.agents/skills/stylophone-composer/
+/.claude/skills/stylophone-composer/

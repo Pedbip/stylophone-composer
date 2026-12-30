@@ -1,0 +1,7 @@
+# Stylophone Composer
+
+For music requests, use [the skill](skills/stylophone-composer/SKILL.md) and the [score reference](skills/stylophone-composer/references/score.md). Work in the repository root. If `.venv-stylophone` is missing, run `python setup.py`. Save new scores and exports under `output/` with a fresh prefix.
+
+Use `python compose.py --score output/scene.json --out output/scene --mp3 --stems` to render. Preserve the source score for revisions. Check length, the ending and each requested output.
+
+Maintain the skill source under `skills/stylophone-composer/`. The installer creates additional copies for discovery. Run `python setup.py --test` after engine changes. Keep the public documentation and examples in English.

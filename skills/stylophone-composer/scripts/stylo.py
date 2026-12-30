@@ -1,0 +1,173 @@
+"""Render an original Stylophone score, audition the registers or print the keyboard."""
+
+import argparse
+import csv
+import json
+from pathlib import Path
+
+import mido
+import numpy as np
+import soundfile as sf
+from score import KEYS, LOW, PATCHES, PPQ, SR, compile_score, frequency, name
+from synth import loudness, mix
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def table(path, a4=440):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["voice", "contact", "note", "midi", "Hz"])
+        for voice, bottom in LOW.items():
+            for offset, key in enumerate(KEYS):
+                n = bottom + offset
+                writer.writerow([voice, key, name(n), n, f"{frequency(n, a4):.5f}"])
+
+
+def contacts(stroke):
+    for i, (beat, midi) in enumerate(stroke.points):
+        end = stroke.points[i + 1][0] if i + 1 < len(stroke.points) else stroke.end
+        yield beat, midi, end
+
+
+def tabs(song):
+    rows = [
+        f"{song.bpm:g} BPM | {song.meter}/4 | A4 = {song.a4:g} Hz",
+        "Bar/beat counts from 1. Lengths in quarter notes. > = slide without lifting.",
+        "Time (s)   Bar/beat    Length   Vibrato (cents)   Contacts    [sounding notes]",
+    ]
+    for part in song.parts:
+        if part.voice in PATCHES:
+            continue
+        rows.append(f"\n{part.title} / {part.voice} / gain {part.gain:g}")
+        for s in part.strokes:
+            bar, beat = divmod(s.start, song.meter)
+            pos = f"{int(bar) + 1}/{beat + 1:g}"
+            keys = ">".join(str(KEYS[n - LOW[part.voice]]) for _, n in s.points)
+            pitches = " ".join(name(n) for _, n in s.points)
+            travel = f" over {s.points[-1][0] - s.start:g}" if len(s.points) > 1 else ""
+            rows.append(
+                f"{s.start * song.beat:8.3f}   {pos:10}  {s.end - s.start:6.3f}   {s.vibrato:6g}            {keys}{travel}   [{pitches}]"
+            )
+    return "\n".join(rows) + "\n"
+
+
+def midi_file(song):
+    mid = mido.MidiFile(type=1, ticks_per_beat=PPQ)
+    clock = mid.add_track("Tempo")
+    clock.append(mido.MetaMessage("set_tempo", tempo=mido.bpm2tempo(song.bpm)))
+    clock.append(
+        mido.MetaMessage("time_signature", numerator=song.meter, denominator=4)
+    )
+    final = round(song.seconds / song.beat * PPQ)
+    clock.append(mido.MetaMessage("end_of_track", time=final))
+    for channel, part in enumerate(song.parts):
+        track = mid.add_track(part.title.encode("latin1", "replace").decode("latin1"))
+        track.append(
+            mido.Message(
+                "program_change",
+                channel=channel,
+                program=PATCHES[part.voice][0] if part.voice in PATCHES else 80,
+            )
+        )
+        for control, value in [
+            (7, round(127 * part.gain)),
+            (10, round(63.5 * (1 + part.pan))),
+        ]:
+            track.append(
+                mido.Message(
+                    "control_change", channel=channel, control=control, value=value
+                )
+            )
+        events = []
+        for stroke in part.strokes:
+            for start, n, end in contacts(stroke):
+                a, b = round(start * PPQ), round(end * PPQ)
+                if b <= a:
+                    raise ValueError(
+                        "MIDI timing conflict. Leave at least one tick per contact."
+                    )
+                events.extend(
+                    [(a, 1, n, max(1, round(127 * stroke.level))), (b, 0, n, 0)]
+                )
+        last = 0
+        for tick, on, n, velocity in sorted(events):
+            track.append(
+                mido.Message(
+                    "note_on" if on else "note_off",
+                    channel=channel,
+                    note=n,
+                    velocity=velocity,
+                    time=tick - last,
+                )
+            )
+            last = tick
+    return mid
+
+
+def render(data, base, mp3=False, stems=False):
+    song = compile_score(data)
+    mid = midi_file(song)
+    x, layers = mix(song, stems)
+    base = Path(base)
+    base.parent.mkdir(parents=True, exist_ok=True)
+    dest = str(base)
+    sf.write(dest + ".wav", x, SR, subtype="PCM_24")
+    mid.save(dest + ".mid")
+    if any(p.voice in LOW for p in song.parts):
+        Path(dest + ".tabs.txt").write_text(tabs(song), encoding="utf-8")
+    for i, layer in enumerate(layers, 1):
+        sf.write(
+            f"{dest}.take-{i:02d}-{song.parts[i - 1].voice}.wav",
+            layer,
+            SR,
+            subtype="PCM_24",
+        )
+    if mp3:
+        sf.write(dest + ".mp3", x, SR, compression_level=0.15)
+    print(
+        f"{base.name} | {len(x) / SR:.4f} s | {song.output} | {len(song.parts)} take(s) | peak {np.abs(x).max():.4f} | {loudness(x):.1f} LUFS"
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--score", type=Path)
+    group.add_argument(
+        "--demo", action="store_true", help="Compare three registers, then vibrato"
+    )
+    group.add_argument("--tables", action="store_true", help="Write keyboard.csv")
+    parser.add_argument(
+        "--out",
+        required=True,
+        type=Path,
+        help="File prefix, or a directory for --tables",
+    )
+    parser.add_argument("--mp3", action="store_true")
+    parser.add_argument(
+        "--stems", action="store_true", help="Also export each take with mix processing"
+    )
+    args = parser.parse_args()
+    try:
+        if args.tables:
+            table(args.out / "keyboard.csv")
+        elif args.demo:
+            data = json.loads(
+                (ROOT / "assets" / "registers.json").read_text(encoding="utf-8")
+            )
+            render(data, args.out, args.mp3, args.stems)
+        else:
+            render(
+                json.loads(args.score.read_text(encoding="utf-8-sig")),
+                args.out,
+                args.mp3,
+                args.stems,
+            )
+    except (ValueError, OSError, sf.LibsndfileError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

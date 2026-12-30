@@ -1,0 +1,78 @@
+# Stylophone Composer
+
+Write original music for **Stylophone and synths** with Codex, Claude Code or another agent that can edit files. Describe a scene and the agent writes an editable JSON score. The local Python engine turns the score into a recording, separate tracks, MIDI and numbered Stylophone tabs.
+
+> Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
+
+## Listen to Pocket Orbit
+
+[Play the 30-second MP3](https://raw.githubusercontent.com/Pedbip/stylophone-composer/main/previews/pocket-orbit.mp3) · [Download the interactive listening guide](https://github.com/Pedbip/stylophone-composer/raw/refs/heads/main/docs/listening-guide.html) · [Open the score](skills/stylophone-composer/assets/pocket-orbit.json) · [MIDI](previews/pocket-orbit.mid) · [Numbered tabs](previews/pocket-orbit.tabs.txt)
+
+Open the downloaded HTML file in a browser. The guide includes all five recordings and works offline. Solo the Stylophone and watch its notes light up on the keyboard. Bring the pad and bass back in, then jump to 10 seconds to hear the arpeggio. The bell-like pluck answers the melody in the gaps.
+
+[Compare the three registers and vibrato](https://raw.githubusercontent.com/Pedbip/stylophone-composer/main/previews/registers.mp3) in a second, 10.5-second recording. The same gesture starts every 2.5 seconds.
+
+## Install
+
+Use Python 3.10+ and Git. On Windows, substitute `py` for `python` if needed. On macOS or Linux, try `python3`.
+
+```sh
+git clone https://github.com/Pedbip/stylophone-composer.git
+cd stylophone-composer
+python setup.py --agent both --test
+```
+
+The installer creates `.venv-stylophone`, installs dependencies, runs the audio checks and registers the skill in this project for Codex and Claude Code. Open a new session here. For one client, replace `both` with `codex` or `claude`. Add `--user` to register the skill across projects. Existing skill folders with different contents are preserved.
+
+For rendering alone, run `python setup.py`. The synthesizer runs offline on the CPU after installation. No instrument, sample pack, GPU or API key is required for rendering. Your agent may have its own service requirements.
+
+## Make a track
+
+Try this in your agent.
+
+> Use $stylophone-composer to write 20 seconds in 3/4 time. Let the Stylophone slide down to a long note with vibrato. Add a soft synth bass, then a wide pad in the second half. Export MP3, WAV, MIDI, stems, tabs and JSON.
+
+For a revision, try “Keep the melody and timing. Give the pad a slower attack, drop the bass for the last two bars and save a new version.” The notes, gestures and synth settings live in JSON.
+
+To reproduce the previews from the terminal, run these commands from the repository root.
+
+```sh
+python compose.py --score skills/stylophone-composer/assets/pocket-orbit.json --out output/pocket-orbit --mp3 --stems
+python compose.py --demo --out output/registers --mp3
+python compose.py --tables --out output
+```
+
+The first command writes a **48 kHz, 24-bit stereo WAV** and five aligned WAV tracks with effects, plus an MP3, type 1 MIDI and a text tablature. Import the five tracks into your editor at time zero and unity gain. Use MIDI to change notes or replace sounds in a DAW. The third command writes the [contact chart](skills/stylophone-composer/references/keyboard.csv).
+
+## Choose the parts
+
+| Part | JSON voice | How to use it |
+|---|---|---|
+| Stylophone | `bass`, `classic`, `lead` | One stylus per track. Tap numbered contacts or slide across them. |
+| Synth bass | `sub` | Anchor the harmony with a clean low fundamental. |
+| Synth pad | `pad` | Sustain chords with gentle detuning and stereo chorus. |
+| Arpeggiator | `arp` | Cycle through pitches in the order written. Set the step and gate. |
+| FM pluck | `pluck` | Add a short, bell-like reply to the melody. |
+| Synth lead | `saw` | Play a counterline with two detuned sawtooth oscillators. |
+
+For a solo, save the following as `solo.json` and run `python compose.py --score solo.json --out output/solo --mp3`.
+
+```json
+{
+  "voice": "classic", "output": "speaker", "bpm": 100,
+  "bars": [
+    [[0,3,0.4],[0.75,5,0.35],[1.5,{"from":5,"to":8,"via":"white","over":0.28},1.8,0.8,28]]
+  ]
+}
+```
+
+The last stroke travels from contact 5 to 8 in 0.28 beats. The stylus stays on 8 for the remaining 1.52 beats with 28 cents of vibrato. For chords and layered parts, start with the [seven-second example](skills/stylophone-composer/references/score.md).
+
+## Instrument and verification
+
+The [S-1 playing guide](https://stylophone.com/wp-content/uploads/2024/04/Stylophone-User-Guide.pdf#page=6) informs the registers, tuning and playing gestures. The sound is an independent synthesis approximation. Matching an individual unit would require recordings of that instrument. The software adds multitracking, synth voices and MIDI export. The [physical S-1 uses audio output](https://stylophone.com/knowledge-hub/faq/).
+
+- [How the keyboard and sound model work](skills/stylophone-composer/references/instrument.md)
+- [Timing, patches, mixing and export settings](skills/stylophone-composer/references/score.md)
+- [Agent skill](skills/stylophone-composer/SKILL.md)
+- [Verification script](skills/stylophone-composer/scripts/verify.py) runs with `python setup.py --test`. It checks pitch, contacts, slides, track timing, audio formats and whether the exported stems sum to the mix.
