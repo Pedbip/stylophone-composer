@@ -8,6 +8,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
+import band
+import check_band
 import ensemble
 import make_bank
 import mido
@@ -71,7 +73,24 @@ def verify_references():
                 == generated.read_text(encoding="utf8"),
                 f"Update {document.name}",
             )
-    print("PASS - all six instrument tables match the renderer")
+    dictionary = (ROOT / "references/dictionary.md").read_text(encoding="utf8")
+    readme = ROOT.parents[1] / "README.md"
+    for suffix, intervals in QUALITIES.items():
+        distances = " ".join(map(str, intervals))
+        notes = " ".join(name(48 + n) for n in intervals)
+        row = f"| `C{suffix}` | {distances} | {notes} |"
+        check(row in dictionary, f"Update dictionary for C{suffix}")
+        if (
+            readme.is_file()
+            and (ROOT.parents[1] / "compose.py").is_file()
+            and ROOT.parent.name == "skills"
+        ):
+            check(
+                row in readme.read_text(encoding="utf8"), f"Update README for C{suffix}"
+            )
+    print(
+        "PASS - all six instrument tables and 63 chord descriptions match the renderer"
+    )
 
 
 def verify_panel(omni):
@@ -423,6 +442,9 @@ def verify_duet():
         omni, _ = ensemble.engines(None)
         if (ensemble.locate() / "tape_timing.py").is_file():
             check("tape_timing" in sys.modules, "Omnichord local rhythm timing")
+        if (ensemble.locate() / "models.py").is_file() or (
+            ensemble.locate() / "tape_timing.py"
+        ).is_file():
             verify_panel(omni)
         if hasattr(omni, "TempoMap"):
             args.out = path / "change"
@@ -600,6 +622,48 @@ def verify_pink():
     )
 
 
+def verify_band():
+    full = json.loads((ROOT / "assets/night-platform.json").read_text(encoding="utf8"))
+    check(
+        {j[1] for j in band.plan(full)} == set(band.ENGINES) | {"synth"},
+        "Band example coverage",
+    )
+    check(len(band.plan(full, "synth,handpan")) == 2, "Band selection")
+    synth = {
+        "composer": "synth",
+        "score": {"voice": "cross", "bars": [[[0, "D3", 0.5]]]},
+    }
+    lead = {
+        "composer": "stylophone",
+        "at": 1.5,
+        "score": {"voice": "lead", "bars": [[[0, 1, 0.5]]]},
+    }
+    data = {"bpm": 100, "band": [synth, lead]}
+    for bad in [
+        dict(synth, composer="../other"),
+        dict(synth, at=-1),
+        dict(synth, gainDb=float("nan")),
+        dict(synth, script="test"),
+        dict(synth, score={"band": []}),
+        dict(synth, score=lead["score"]),
+        dict(synth, score=dict(synth["score"], bpm=90)),
+        dict(lead, score={"tempoMap": [[0, 80]]}),
+        dict(lead, score={"bars": [{"endBpm": 65}]}),
+        {"composer": "chiptune", "score": {"speed": 0.75}},
+    ]:
+        try:
+            band.plan(dict(data, band=[bad]))
+        except ValueError:
+            continue
+        raise AssertionError(f"Invalid band part accepted: {bad}")
+    with TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        source = folder / "song.json"
+        source.write_text(json.dumps(data), encoding="utf8")
+        check_band.verify(source, folder, [])
+    print("PASS - band routing, offsets, synth and stylus, MIDI and stem sum")
+
+
 def main(folder):
     verify_references()
     verify_pink()
@@ -607,6 +671,7 @@ def main(folder):
     verify_s1()
     verify_recordings()
     verify_duet()
+    verify_band()
     verify_pitch_library()
     for voice, low in LOW.items():
         for i, k in enumerate(KEYS):

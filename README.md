@@ -1,6 +1,8 @@
 # Stylophone Composer
 
-Write original music for **Stylophone, synths and Omnichord** with Codex, Claude Code or another agent that can edit files. Describe a scene and the agent writes an editable JSON score. The local Python engine turns the score into a recording, separate tracks, MIDI and numbered Stylophone tabs.
+Write original music for **Stylophone and seven synth voices** with Codex, Claude Code or another agent that can edit files. Describe a scene and the agent writes an editable JSON score. The local Python engine turns the score into a recording, separate tracks, MIDI and numbered Stylophone tabs. Play solo, write an Omnichord duet or combine any of the [nine Composer libraries](#play-with-all-nine-libraries).
+
+[Hear all nine](previews/night-platform.mp3) · [Install](#install) · [Play the S-1](#how-to-play-the-s-1) · [Chord dictionary](#all-63-chord-formulas) · [Synth controls](#program-the-synth-and-mix)
 
 > Give me 30 seconds of music for a tiny satellite waking up. Start with a lonely Stylophone over a warm pad. Bring in the synth bass on the second bar. Let the arpeggio take over halfway through, then leave space for two quiet notes.
 
@@ -10,7 +12,7 @@ Write original music for **Stylophone, synths and Omnichord** with Codex, Claude
 
 [Codex marketplace](#codex-marketplace) · [Claude Code marketplace](#claude-code-marketplace) · [Skill only](#skill-only) · [First render](#first-render) · [Manual setup](#manual-setup)
 
-Choose **one** installation method. The GitHub repository hosts the `pedbip-stylophone` marketplace. Add it directly to your client. You can use the bundled instruments with Python 3.10+ and Git, without buying a sample library. [Bright Pink](#bright-pink) works on first render. Add [Omnichord Composer](skills/stylophone-composer/references/duets.md) only for Omnichord parts.
+Choose **one** installation method. The GitHub repository hosts the `pedbip-stylophone` marketplace. Add it directly to your client. You can use the bundled instruments with Python 3.10+ and Git, without buying a sample library. [Bright Pink](#bright-pink) works on first render. Each additional library is optional. See the [partner marketplaces](#play-with-all-nine-libraries).
 
 ### Codex marketplace
 
@@ -94,6 +96,40 @@ claude plugin update stylophone-composer@pedbip-stylophone
 ```
 
 </details>
+
+## Play with all nine libraries
+
+[Listen to Night Platform](previews/night-platform.mp3) · [Open the score](skills/stylophone-composer/assets/night-platform.json) · [Read the band guide](skills/stylophone-composer/references/band.md)
+
+**Night Platform** is a 22.4-second original at 96 BPM. A low Cross pattern and handpan open the piece. Hand percussion enters after four beats, followed by a strumplate, a Seaboard glide, XY gestures and chip bells. A theremin rises through the last phrase before the pen returns. The ten independently editable parts use all nine libraries, with the synth and stylus on separate tracks.
+
+> Use Stylophone Composer to write a new eight-bar piece. Start with Cross and handpan. Let the pen and theremin trade phrases, then add a quiet Omnichord sweep. Deliver the score, MP3 and aligned WAV stems.
+
+Install only the companions you want. Each link below has the marketplace instructions for that library. With the Codex commands above, replace the repository, plugin and marketplace names with the corresponding row. For instance, add `Pedbip/handpan-composer` and install `handpan-composer@pedbip-handpan`. Chiptune also needs Node.js 18+. The other engines use Python.
+
+| Repository and plugin | Marketplace | Score ID | Role to try |
+|---|---|---|---|
+| [stylophone-composer](https://github.com/Pedbip/stylophone-composer) | `pedbip-stylophone` | `stylophone`, `synth` | Pen taps, slides, sequenced bass and synth chords |
+| [omnichord-composer](https://github.com/Pedbip/omnichord-composer) | `pedbip-omnichord` | `omnichord` | Chord buttons, strumplate, rhythms and keyboard |
+| [handpan-composer](https://github.com/Pedbip/handpan-composer) | `pedbip-handpan` | `handpan` | Handpan, Hang and tongue drum fields |
+| [liven-ambient-composer](https://github.com/Pedbip/liven-ambient-composer) | `pedbip-liven` | `liven-ambient` | Drone, pad, atmos and noise layers |
+| [kaossilator-composer](https://github.com/Pedbip/kaossilator-composer) | `pedbip-kaossilator` | `kaossilator` | XY sweeps, gates, loops and chord programs |
+| [chiptune-composer](https://github.com/Pedbip/chiptune-composer) | `pedbip-chiptune` | `chiptune` | Pulses, FM textures, bends and percussion |
+| [handmusic-composer](https://github.com/Pedbip/handmusic-composer) | `pedbip-handmusic` | `handmusic` | Claps, snaps, body and object percussion |
+| [seaboard-composer](https://github.com/Pedbip/seaboard-composer) | `pedbip-seaboard` | `seaboard` | Expressive pressure, slides, glides and lifts |
+| [theremin-composer](https://github.com/Pedbip/theremin-composer) | `pedbip-theremin` | `theremin` | Continuous pitch and volume phrases |
+
+From a checkout, list the engines, audition the synth with just one partner, then render the complete session when all eight partners are installed.
+
+```sh
+python compose.py --list-composers
+python compose.py --score skills/stylophone-composer/assets/night-platform.json --only synth,handpan --out output/duo --mp3
+python compose.py --score skills/stylophone-composer/assets/night-platform.json --out output/night --mp3 --stems
+```
+
+Replace `handpan` with any other ID, or add several separated by commas. If a plugin lives elsewhere, append `--composer-dir handpan="/path/to/handpan-composer"`. Each `band` entry takes a `composer` ID, a complete native `score`, an optional `at` offset in quarter beats and a `gainDb` trim. Use any supported native instrument or patch in that score. Each library renders its own sound. The host places all performances on one constant BPM grid and converts their audio to 48 kHz stereo. For variable tempo with Omnichord, use [Afterglow](skills/stylophone-composer/references/duets.md).
+
+Keep the band JSON. It holds the arrangement and mix. Import the optional stems and separate MIDI files at zero in your DAW. Separate instrument ports preserve independent pitch bends. Per-part JSON and tabs use local time. The [band guide](skills/stylophone-composer/references/band.md) includes a two-player score, timing conventions, controls and test commands.
 
 ## Bright Pink
 
@@ -184,7 +220,7 @@ The first command writes a **48 kHz, 24-bit stereo WAV** and five aligned WAV tr
 | Part | JSON voice | How to use it |
 |---|---|---|
 | Stylophone | `bass`, `classic`, `lead` | One stylus per track. Tap numbered contacts or slide across them. |
-| Digital sequence | `cross` | Drive a stepped line with two oscillators and an envelope. |
+| Digital sequence | `cross` | Play a calibrated Bright Pink sequence or program two oscillators and an envelope. |
 | Percussive synth | `blip` | Play short, hollow replies with a downward pitch sweep. |
 | Synth bass | `sub` | Anchor the harmony with a clean low fundamental. |
 | Synth pad | `pad` | Sustain chords with gentle detuning and stereo chorus. |
@@ -204,6 +240,141 @@ For a solo, save the following as `solo.json` and run `python compose.py --score
 ```
 
 The last stroke travels from contact 5 to 8 in 0.28 beats. The stylus stays on 8 for the remaining 1.52 beats with 28 cents of vibrato. For chords and layered parts, start with the [seven-second example](skills/stylophone-composer/references/score.md).
+
+## How to play the S-1
+
+The S-1 has one pen and 20 contacts. Touch a plate to start a note, lift to stop, tap again to retrigger or keep the pen down to slide. The pen does not change octave. The switch selects a register and the rear tuning control adjusts pitch. These are the renderer's modern tuning targets at A4 = 440 Hz. A particular unit may differ.
+
+| Printed contact | Switch 1 · `bass` | Switch 2 · `classic` | Switch 3 · `lead` |
+|---|---|---|---|
+| 1 | A2 | A3 | A4 |
+| 1.5 | A#2 | A#3 | A#4 |
+| 2 | B2 | B3 | B4 |
+| 3 | C3 | C4 | C5 |
+| 3.5 | C#3 | C#4 | C#5 |
+| 4 | D3 | D4 | D5 |
+| 4.5 | D#3 | D#4 | D#5 |
+| 5 | E3 | E4 | E5 |
+| 6 | F3 | F4 | F5 |
+| 6.5 | F#3 | F#4 | F#5 |
+| 7 | G3 | G4 | G5 |
+| 7.5 | G#3 | G#4 | G#5 |
+| 8 | A3 | A4 | A5 |
+| 8.5 | A#3 | A#4 | A#5 |
+| 9 | B3 | B4 | B5 |
+| 10 | C4 | C5 | C6 |
+| 10.5 | C#4 | C#5 | C#6 |
+| 11 | D4 | D5 | D6 |
+| 11.5 | D#4 | D#5 | D#6 |
+| 12 | E4 | E5 | E6 |
+
+The integers are lower-row contacts. The fractional labels are raised accidentals. B–C and E–F are adjacent semitones. An absolute note such as `"Bb4"` keeps its sounding pitch when switching registers. A number follows the switch. Use a second non-overlapping track for a register change. [All 60 positions and frequencies](skills/stylophone-composer/references/keyboard.csv) · [Vintage circuit tuning](skills/stylophone-composer/references/vintage.csv)
+
+| Gesture or control | How it works in the score |
+|---|---|
+| Touch and lift | `[beat,key,duration,level,vibrato]` uses beats from zero. The last two fields are optional. Level is a mix control. The physical contacts have no velocity or pressure sensing. Write `[]` for a rest bar. |
+| Slide | Replace the key with `{"from":8,"to":5,"over":0.3,"via":"all"}` to descend through every contact in 0.3 beats. Use `white` for integer labels. The remaining duration holds the target. A slide has one attack. |
+| Tune and vibrato | Check contact 8 on `classic` with `drift` and `vibrato` at zero. `a4` sets concert tuning in Hz. `trim` shifts one pen by up to 100 cents either way. Set vibrato depth from 0 to 100 cents and `rate` from 1 to 12 Hz. A recorded vibrato layer already moves. |
+| Power, volume and output | On the device check power, contact cleanliness, volume and the audio jack. In software use `gain` for balance, `line` for dry mono, `speaker` for a driven cabinet or `studio` for stereo pan and delay. The physical S-1 has no MIDI or CV/gate control. |
+| Contact and speaker color | `contact` adds a tip transient from 0 to 1. `tone` selects the playing model. `bright-pink` uses calibrated synthetic roots. `standard` is direct, `pocket` emphasizes the small speaker, `pink` models its resonances and `vintage` approximates an older resistor ladder one octave lower. |
+| Recordings and sample creation | `sampled` and `sampled-pink` use included recordings. `generated` selects generated roots. `bank` uses a personal set. `s1-pure`, `s1-vibrato`, `s1-both` and `s1-speaker` need the private SoundFont. `stylopoly-1` through `stylopoly-3` and `stylopoly-pink` need the private ZIP. See the [sample guide](skills/stylophone-composer/references/samples.md) for each layer, licensing and generating new notes. |
+
+## How chords work
+
+**One pen breaks a chord into notes.** On a stylus, `[0,{"chord":"Cmaj7"},2]` plays C, E, G and B in four equal half-beat strokes. The renderer shifts the voicing by octaves to fit, then folds individual notes when needed. Check the numbered tabs. For simultaneous notes, record several passes or put the event on a synth. On `pad` all four notes start together. On `arp` they cycle in order for the event duration. These are software chord formulas. The S-1 has no physical chord buttons. An Omnichord partner uses its own panel.
+
+**Read a symbol from left to right.** Choose a root from C through B, optionally sharp or flat, then a quality from the table. Each number adds that many semitones to the root. For example, Dm7 adds 0, 3, 7 and 10 to D, giving D, F, A and C. Add a semitone for `#` or subtract one for `b` on the indicated degree. A ninth is a second one octave higher. The same relation connects 11 to 4 and 13 to 6.
+
+- `{"chord":"Cmaj7","octave":3,"inversion":1}` moves the lowest note above the others, giving E3, G3, B3 and C4. Root octave defaults to 3. Higher inversions repeat this operation.
+- `{"chord":"G7/B"}` puts B2 below G3, D4 and F4. A slash replaces any higher occurrence of its pitch class. Use either slash bass or an inversion number.
+- `{"set":145,"octave":4}` sets bits 0, 4 and 7 for C4, E4 and G4. [All 4,095 nonempty sets](skills/stylophone-composer/references/sets.csv) cover unlabelled combinations. Use an explicit synth list like `[48,55,64,71]` to control spacing, omit tones or double octaves.
+- Common aliases include `maj`, `min`, `-`, `sus`, `+`, `°`, `ø7`, `6/9` and `Δ7`. See [all spellings and formulas in the parser](skills/stylophone-composer/scripts/harmony.py). A chord object distinguishes `{"chord":"C5"}`, an open fifth, from `"C5"`, a single note.
+
+Run `python compose.py --chords` for the formula list. Try `python compose.py --chord "Dbmaj7/F"` to see the exact synth pitches, MIDI numbers and pen paths in all three modern registers.
+
+### All 63 chord formulas
+
+[All 756 symbols on twelve roots](skills/stylophone-composer/references/chords.csv) · [Voicings and examples](skills/stylophone-composer/references/models.md)
+
+The examples below use C. Transpose the whole interval pattern to change key. The pitch column uses the renderer's sharp names, so D# can represent Eb in a minor chord. Full extensions include the intermediate degrees listed. The dominant family uses a minor seventh.
+
+| Symbol | Semitones | Sounding pitches | What changes |
+|---|---|---|---|
+| `C` | 0 4 7 | C3 E3 G3 | Major third and perfect fifth establish major. |
+| `Cm` | 0 3 7 | C3 D#3 G3 | Lower the third for a minor triad. |
+| `C5` | 0 7 | C3 G3 | Keep only root and fifth. No major or minor third. |
+| `Cdim` | 0 3 6 | C3 D#3 F#3 | Lower both third and fifth for a diminished triad. |
+| `Caug` | 0 4 8 | C3 E3 G#3 | Raise the fifth of a major triad. |
+| `Csus2` | 0 2 7 | C3 D3 G3 | Replace the third with a second. |
+| `Csus4` | 0 5 7 | C3 F3 G3 | Replace the third with a fourth. |
+| `Csus2sus4` | 0 2 5 7 | C3 D3 F3 G3 | Use both suspended neighbors and omit the third. |
+| `C6` | 0 4 7 9 | C3 E3 G3 A3 | Add a major sixth to major. |
+| `Cm6` | 0 3 7 9 | C3 D#3 G3 A3 | Add a major sixth to minor. |
+| `C69` | 0 4 7 9 14 | C3 E3 G3 A3 D4 | Add sixth and ninth to major, skipping the seventh. |
+| `Cm69` | 0 3 7 9 14 | C3 D#3 G3 A3 D4 | Add sixth and ninth to minor, skipping the seventh. |
+| `Cadd9` | 0 4 7 14 | C3 E3 G3 D4 | Keep the major third and add a high second. |
+| `Cmadd9` | 0 3 7 14 | C3 D#3 G3 D4 | Keep the minor third and add a high second. |
+| `Cadd11` | 0 4 7 17 | C3 E3 G3 F4 | Keep the major third and add a high fourth. |
+| `Cmadd11` | 0 3 7 17 | C3 D#3 G3 F4 | Keep the minor third and add a high fourth. |
+| `Cadd#11` | 0 4 7 18 | C3 E3 G3 F#4 | Add a raised eleventh over the major triad. |
+| `Cadd2` | 0 2 4 7 | C3 D3 E3 G3 | Place the second beside the major third. |
+| `Cmadd2` | 0 2 3 7 | C3 D3 D#3 G3 | Place the second a semitone below the minor third. |
+| `C7` | 0 4 7 10 | C3 E3 G3 A#3 | Major triad plus minor seventh gives dominant tension. |
+| `Cmaj7` | 0 4 7 11 | C3 E3 G3 B3 | Major triad plus major seventh, just below the octave. |
+| `Cm7` | 0 3 7 10 | C3 D#3 G3 A#3 | Minor triad plus minor seventh. |
+| `CmMaj7` | 0 3 7 11 | C3 D#3 G3 B3 | Minor triad with a major seventh leading up to the root. |
+| `Cdim7` | 0 3 6 9 | C3 D#3 F#3 A3 | Stack three minor thirds for a fully diminished seventh. |
+| `Cm7b5` | 0 3 6 10 | C3 D#3 F#3 A#3 | Diminished triad plus minor seventh, or half diminished. |
+| `Caug7` | 0 4 8 10 | C3 E3 G#3 A#3 | Augmented triad with a minor seventh. |
+| `CaugMaj7` | 0 4 8 11 | C3 E3 G#3 B3 | Augmented triad with a major seventh. |
+| `C7b5` | 0 4 6 10 | C3 E3 F#3 A#3 | Lower the fifth of a dominant seventh. |
+| `Cmaj7b5` | 0 4 6 11 | C3 E3 F#3 B3 | Lower the fifth while keeping the major seventh. |
+| `C7sus4` | 0 5 7 10 | C3 F3 G3 A#3 | Replace the dominant third with a fourth. |
+| `C7sus2` | 0 2 7 10 | C3 D3 G3 A#3 | Replace the dominant third with a second. |
+| `Cmaj7sus4` | 0 5 7 11 | C3 F3 G3 B3 | Suspend the fourth above a major seventh chord without its third. |
+| `C7b9` | 0 4 7 10 13 | C3 E3 G3 A#3 C#4 | Add a flat ninth to a dominant seventh. |
+| `C7#9` | 0 4 7 10 15 | C3 E3 G3 A#3 D#4 | Add a sharp ninth against the major third. |
+| `C7#11` | 0 4 7 10 18 | C3 E3 G3 A#3 F#4 | Add a raised eleventh while keeping the perfect fifth. |
+| `C7b13` | 0 4 7 10 20 | C3 E3 G3 A#3 G#4 | Add a flat thirteenth above the perfect fifth. |
+| `Cmaj7#11` | 0 4 7 11 18 | C3 E3 G3 B3 F#4 | Raise the eleventh over a major seventh chord. |
+| `C7b5b9` | 0 4 6 10 13 | C3 E3 F#3 A#3 C#4 | Lower the fifth and add a flat ninth. |
+| `C7b5#9` | 0 4 6 10 15 | C3 E3 F#3 A#3 D#4 | Lower the fifth and add a sharp ninth. |
+| `C7#5b9` | 0 4 8 10 13 | C3 E3 G#3 A#3 C#4 | Raise the fifth and add a flat ninth. |
+| `C7#5#9` | 0 4 8 10 15 | C3 E3 G#3 A#3 D#4 | Raise the fifth and add a sharp ninth. |
+| `C9sus4` | 0 5 7 10 14 | C3 F3 G3 A#3 D4 | Add a ninth to the suspended dominant fourth. |
+| `C9b5` | 0 4 6 10 14 | C3 E3 F#3 A#3 D4 | Flatten the fifth of a dominant ninth. |
+| `C9#5` | 0 4 8 10 14 | C3 E3 G#3 A#3 D4 | Raise the fifth of a dominant ninth. |
+| `C9#11` | 0 4 7 10 14 18 | C3 E3 G3 A#3 D4 F#4 | Add a raised eleventh above the dominant ninth. |
+| `Cmaj9#11` | 0 4 7 11 14 18 | C3 E3 G3 B3 D4 F#4 | Add a raised eleventh above the major ninth. |
+| `Cm9b5` | 0 3 6 10 14 | C3 D#3 F#3 A#3 D4 | Add a ninth to a half-diminished seventh. |
+| `C13sus4` | 0 5 7 10 14 21 | C3 F3 G3 A#3 D4 A4 | Use fourth, minor seventh, ninth and thirteenth without a third. |
+| `C13b9` | 0 4 7 10 13 17 21 | C3 E3 G3 A#3 C#4 F4 A4 | Flatten the ninth and keep the eleventh and thirteenth. |
+| `C13#11` | 0 4 7 10 14 18 21 | C3 E3 G3 A#3 D4 F#4 A4 | Raise the eleventh in a full dominant thirteenth. |
+| `Cmaj13#11` | 0 4 7 11 14 18 21 | C3 E3 G3 B3 D4 F#4 A4 | Raise the eleventh in a full major thirteenth. |
+| `C9` | 0 4 7 10 14 | C3 E3 G3 A#3 D4 | Add a ninth to the dominant seventh. |
+| `C11` | 0 4 7 10 14 17 | C3 E3 G3 A#3 D4 F4 | Extend the dominant ninth with a natural eleventh. |
+| `C13` | 0 4 7 10 14 17 21 | C3 E3 G3 A#3 D4 F4 A4 | Extend the dominant eleventh with a major thirteenth. |
+| `Cmaj9` | 0 4 7 11 14 | C3 E3 G3 B3 D4 | Add a ninth above a major seventh chord. |
+| `Cmaj11` | 0 4 7 11 14 17 | C3 E3 G3 B3 D4 F4 | Keep the major seventh and ninth and add the fourth up an octave. |
+| `Cmaj13` | 0 4 7 11 14 17 21 | C3 E3 G3 B3 D4 F4 A4 | Add a thirteenth above the full major eleventh. |
+| `Cm9` | 0 3 7 10 14 | C3 D#3 G3 A#3 D4 | Add a ninth to a minor seventh chord. |
+| `Cm11` | 0 3 7 10 14 17 | C3 D#3 G3 A#3 D4 F4 | Extend the minor ninth with an eleventh. |
+| `Cm13` | 0 3 7 10 14 17 21 | C3 D#3 G3 A#3 D4 F4 A4 | Keep the minor third and minor seventh under a major thirteenth. |
+| `CmMaj9` | 0 3 7 11 14 | C3 D#3 G3 B3 D4 | Add a ninth to a minor triad with major seventh. |
+| `CmMaj11` | 0 3 7 11 14 17 | C3 D#3 G3 B3 D4 F4 | Add the eleventh over a minor-major ninth. |
+| `CmMaj13` | 0 3 7 11 14 17 21 | C3 D#3 G3 B3 D4 F4 A4 | Extend the minor-major eleventh with a major thirteenth. |
+
+## Program the synth and mix
+
+| Function | How to use it |
+|---|---|
+| Pitch and voicing | Synth numbers are [MIDI 0–127](skills/stylophone-composer/references/midi.csv). Use note names, chords or `{"keys":[1,5,8],"shift":1}` for F4, A4 and C5 on the [24-key layout](skills/stylophone-composer/references/field.csv). `shift` counts octaves. Overlap different pitches freely and release a pitch before repeating it on one track. |
+| Oscillators and envelopes | The seven voices are listed under [Choose the parts](#choose-the-parts). `attack` and `release` control the edges in seconds. `cutoff` filters the oscillator in Hz. `detune` offsets paired oscillators or harmonics in cents. For oscillator Cross use `--preset score` and omit `sample`. `ratio` multiplies the modulator frequency, `mod` sets phase modulation depth, `decay` controls the initial fall and `sustain` sets the held level. |
+| Sample playback | Default Cross uses `bright-pink`. `sample` also selects `generated`, `bank`, `brute-bass`, `brute-blip`, `volca-bass`, `volca-ring`, `mono-bass` or `moog-blip`. Playback keeps the edge envelope and bypasses oscillator controls. Use EQ to change brightness. Cross is a local voice. The [control guide](skills/stylophone-composer/references/controls.md) explains the limits of the OP–1 field comparison. |
+| Step sequencer | Replace a bar with `{"steps":["D2",null,"A2","C3"],"gate":0.7,"swing":0.1}`. The 1–128 equal slots span that bar. `null` rests, gate shortens notes and swing delays alternate onsets. Eight bars of eight slots give 64 steps. For `arp`, track `step` sets beats per note and `gate` controls the sounding fraction. Each event resets the cycle. |
+| Timing and layers | One native score holds 1–8 tracks. `bpm` sets quarter notes per minute, `meter` sets beats per bar. The longest track sets the number of bars. `tail` leaves room for releases. `seconds` overrides total duration and `fade` softens the ending. `seed` fixes generated variations. |
+| Balance and space | `gain` sets each track level and `pan` positions it left to right. `eq` takes up to eight `[Hz,dB,Q]` bands. Higher Q narrows a band. `echo` sets studio dotted-eighth ping-pong delay and `send` feeds it per track. `lufs` requests integrated loudness. The peak ceiling takes priority. |
+| Export | `--out` sets the prefix. The local renderer writes 48 kHz 24-bit WAV, MIDI and pen tabs when relevant. `--mp3` adds a listening copy. `--stems` adds aligned tracks. `--tables` rebuilds the six note, chord and circuit tables. `--demo` auditions the registers and vibrato. See the [score reference](skills/stylophone-composer/references/score.md) for exact ranges and defaults. |
 
 ## Instrument and verification
 

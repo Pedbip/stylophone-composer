@@ -1,4 +1,4 @@
 interface:
   display_name: "Stylophone Composer"
-  short_description: "Compose Stylophone, synth and Omnichord music together"
-  default_prompt: "Use $stylophone-composer to write a cue with a sampled Stylophone, a step synth and Omnichord. Trade solos, then play together. Export MP3, WAV, MIDI, tabs and stems."
+  short_description: "Compose for Stylophone, synths and eight other libraries"
+  default_prompt: "Use $stylophone-composer to write original music for the calibrated stylus and Cross synth. Check available companion instruments and render the requested arrangement, MP3, MIDI and stems."

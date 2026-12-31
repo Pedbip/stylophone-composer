@@ -4,13 +4,13 @@ import copy
 import importlib
 import inspect
 import json
-import os
 import shutil
 import sys
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import band
 import numpy as np
 import soundfile as sf
 from score import SR, compile_score, grid
@@ -28,22 +28,10 @@ REST = {
 
 
 def locate(folder=None):
-    if folder:
-        roots = [Path(folder).expanduser()]
-    else:
-        roots = [
-            Path(__file__).resolve().parents[2] / "omnichord-composer",
-            Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
-            / "skills/omnichord-composer",
-            Path.home() / ".claude/skills/omnichord-composer",
-        ]
-    for root in roots:
-        for d in (root, root / "skills/omnichord-composer"):
-            if all((d / "scripts" / n).is_file() for n in ("omni.py", "duet.py")):
-                return (d / "scripts").resolve()
-    raise FileNotFoundError(
-        "Install Omnichord Composer 3.1 or pass --omnichord-dir with its trusted checkout or skill. Score export works without it."
-    )
+    scripts = band.locate("omnichord", folder).parent
+    if not (scripts / "duet.py").is_file():
+        raise FileNotFoundError("Duets require Omnichord Composer 3.1 or newer")
+    return scripts
 
 
 def engines(folder):

@@ -4,6 +4,8 @@ For panel buttons, memory and rhythm controls see [instrument controls](controls
 
 A Stylophone score needs no companion. For joint audio, install [Omnichord Composer](https://github.com/Pedbip/omnichord-composer) 3.1 or later, or pass `--omnichord-dir PATH` pointing to its trusted checkout or skill directory. The Python interpreter needs the dependencies for both engines. The adapter searches neighboring skills and user installations under Codex and Claude. Only the CLI may select a code directory.
 
+For Omnichord Composer 4.1+, check the installed model guide first. Pick OM-27, OM-36, OM-84, OM-100, OM-200M, OM-150, OM-250M, OM-300 or OM-108 explicitly when the model matters. Preserve panel checks. Use `panelOnly: false` only for a requested hybrid. Give unsupported extension tones to the synth or change the voicing. Use [band scores](band.md) for additional libraries or independent parts without automatic chord following.
+
 ## Choose a starting point
 
 - Add an `omnichord` object with `model`, `mode` and `bars` to a Stylophone score, or pair two standalone files using `--omnichord-score`. The longer part sets the bar count. Shorter parts end with rests.
@@ -24,7 +26,7 @@ python compose.py --score skills/stylophone-composer/assets/afterglow.json --exp
 
 Use a fresh prefix each time. `--export-omnichord` needs no partner installation. `--solo` keeps the arrangement and normalizes the selected part separately. A written Stylophone solo can play without the companion. Expanding `follow` requires both engines.
 
-## Tempo changes with Omnichord Composer 3.3
+## Tempo changes with Omnichord Composer 3.3+
 
 For changes inside a duet, put `tempoMap` on the Omnichord score or use `bpm` and `endBpm` in its bars. A muted bar still advances the shared tempo. The adapter keeps MIDI on the original beat grid and converts every stylus contact to wall time before audio synthesis. The shared clock also controls the times in the tabs. A studio echo uses the reference beat duration.
 

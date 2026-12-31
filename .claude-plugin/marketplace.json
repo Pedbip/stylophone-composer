@@ -7,7 +7,7 @@
     {
       "name": "stylophone-composer",
       "source": "./",
-      "description": "Compose original Stylophone and synth music with optional Omnichord parts. Render WAV, MP3, MIDI, tabs and separate tracks locally."
+      "description": "Write original Stylophone and synth music solo or with Omnichord, Handpan, LIVEN Ambient, Kaossilator, Chiptune, HandMusic, Seaboard and Theremin. Export WAV, MP3, MIDI, tabs and stems locally."
     }
   ],
   "metadata": {

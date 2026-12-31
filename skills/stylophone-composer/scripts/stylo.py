@@ -7,6 +7,7 @@ from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
+import band
 import ensemble
 import make_bank
 import mido
@@ -16,7 +17,7 @@ import samples
 import soundfile as sf
 import stylopoly
 from circuit import vintage_table
-from harmony import frequency, name, tables
+from harmony import QUALITIES, frequency, name, stylus_path, tables, voicing
 from score import KEYS, LOW, PATCHES, PPQ, SR, bottom, compile_score
 from synth import loudness, mix
 
@@ -233,9 +234,45 @@ def apply_preset(data, args):
             setattr(args, key, Path(path).expanduser())
 
 
+def show_chord(symbol):
+    obj = {"chord": symbol}
+    pitches = voicing(obj)
+    print(symbol, "| synth:", " ".join(map(name, pitches)), "| MIDI:", *pitches)
+    for voice, low in LOW.items():
+        offsets = stylus_path(obj, low)
+        print(
+            voice,
+            "| contacts:",
+            *(KEYS[i] for i in offsets),
+            "| notes:",
+            *(name(low + i) for i in offsets),
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
+    group.add_argument(
+        "--chord",
+        metavar="SYMBOL",
+        help="Print synth notes and stylus paths in each modern register",
+    )
+    group.add_argument(
+        "--chords", action="store_true", help="List the chord formulas on C"
+    )
+    group.add_argument(
+        "--list-composers", action="store_true", help="Show installed native engines"
+    )
+    parser.add_argument(
+        "--composer-dir",
+        action="append",
+        default=[],
+        metavar="NAME=PATH",
+        help="Trusted partner checkout or skill (repeatable)",
+    )
+    parser.add_argument(
+        "--only", help="Render only these comma-separated band composers"
+    )
     group.add_argument("--score", type=Path)
     group.add_argument(
         "--make-bank", type=Path, help="Generate a sample bank from a JSON recipe"
@@ -255,7 +292,6 @@ def main():
     )
     parser.add_argument(
         "--out",
-        required=True,
         type=Path,
         help="File prefix, or a directory for --tables or --make-bank",
     )
@@ -269,7 +305,7 @@ def main():
     parser.add_argument(
         "--omnichord-dir",
         type=Path,
-        help="Trusted Omnichord Composer 3.1 checkout or skill",
+        help="Trusted Omnichord Composer 3.1+ checkout or skill",
     )
     parser.add_argument(
         "--omnichord-score", type=Path, help="Pair a separate Omnichord JSON file"
@@ -284,6 +320,24 @@ def main():
     options.add_argument("--solo", choices=["stylophone", "omnichord"])
     options.add_argument("--export-omnichord", action="store_true")
     args = parser.parse_args()
+    if args.chords:
+        for quality, intervals in QUALITIES.items():
+            print("C" + quality, "|", *intervals)
+        return
+    if args.chord is not None:
+        try:
+            return show_chord(args.chord)
+        except ValueError as exc:
+            parser.error(str(exc))
+    if args.list_composers:
+        try:
+            return band.inventory(args)
+        except ValueError as exc:
+            parser.error(str(exc))
+    if not args.out:
+        parser.error("--out is required when exporting")
+    if (args.only or args.composer_dir) and not args.score:
+        parser.error("Select a band --score or --list-composers")
     if args.preset == "bright-pink" and args.samples and args.stylopoly:
         # Compatibility with the former explicit two-library command.
         args.preset = "local"
@@ -323,6 +377,10 @@ def main():
             data = json.loads(args.score.read_text(encoding="utf-8-sig"))
             if not isinstance(data, dict):
                 raise ValueError("Expected a JSON score object")
+            if "band" in data:
+                return band.run(data, args)
+            if args.only or args.composer_dir:
+                parser.error("--only and --composer-dir require a band score")
             if pink:
                 apply_preset(data, args)
             bank = samples.load(args.samples) if args.samples else {}

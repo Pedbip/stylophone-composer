@@ -25,6 +25,8 @@ A seven-second cue with a white-row slide, a pad chord and a bass answer follows
 }
 ```
 
+For a constant-tempo session with other libraries, use [the band format](band.md). This page describes the native stylus and synth score inside each part. Use [the chord dictionary](dictionary.md) to choose a voicing.
+
 ## Timing and mix
 
 - `tracks` takes 1–8 objects. A solo can put track fields directly at the top level instead. `bars` is required on every track and accepts both written events and step objects. Shorter tracks finish early. Strokes may cross into the next bar if that bar exists. Minimum grid unit is 1/960 beat.

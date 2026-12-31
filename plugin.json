@@ -1,19 +1,20 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "stylophone-composer",
-  "version": "1.1.0",
-  "description": "Compose original Stylophone and synth music with optional Omnichord parts. Render WAV, MP3, MIDI, tabs and separate tracks locally.",
+  "version": "1.2.0",
+  "description": "Write original Stylophone and synth music solo or with Omnichord, Handpan, LIVEN Ambient, Kaossilator, Chiptune, HandMusic, Seaboard and Theremin. Export WAV, MP3, MIDI, tabs and stems locally.",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Stylophone Composer",
-        "shortDescription": "Write and render Stylophone, synth and Omnichord music",
-        "longDescription": "Compose original Stylophone and synth music with optional Omnichord parts. Render WAV, MP3, MIDI, tabs and separate tracks locally.",
+        "shortDescription": "Write for Stylophone, synths and eight companion libraries",
+        "longDescription": "Write original Stylophone and synth music solo or with Omnichord, Handpan, LIVEN Ambient, Kaossilator, Chiptune, HandMusic, Seaboard and Theremin. Export WAV, MP3, MIDI, tabs and stems locally.",
         "developerName": "Pedbip",
         "category": "Creative",
         "websiteURL": "https://github.com/Pedbip/stylophone-composer",
         "defaultPrompt": [
-          "Compose a short original Stylophone and synth duet and export an MP3 and MIDI."
+          "Compose a short original Stylophone and synth duet and export an MP3 and MIDI.",
+          "Write an original synth and handpan piece with a Stylophone reply. Render the mix and aligned stems."
         ]
       }
     }

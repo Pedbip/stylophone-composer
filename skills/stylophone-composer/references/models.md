@@ -1,5 +1,9 @@
 # Instruments, tuning and harmony
 
+## Inspect a voicing
+
+Run `python scripts/stylo.py --chords` for every formula on C and `python scripts/stylo.py --chord "Dbmaj7/F"` to display synth pitches, MIDI values and the three modern contact paths. The parser uses octave 3 for the root. For each chord family and the role of every extension read the [formula dictionary](dictionary.md).
+
 ## Which model to use
 
 - For a tabletop duet, use [Pocket Relay](../assets/pocket-relay.json). The high stylus plays short, irregular replies over a much steadier digital sequence. Compare the tracks separately before adding more instruments. The sound of two small speakers favors the midrange. Heavy sub bass can mask the gestures.
